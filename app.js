@@ -584,12 +584,13 @@
   // ---------- Deleting a past topic ----------
 
   // The map icon on a past-topic row: opens the topic, where its skill map is.
-  // The progress text (e.g. "progress 58%") is kept in the tooltip.
-  function mapButton(sessionId, progress) {
+  // The percentage sits small under the icon ("–" if there is no map yet); the full progress text is the tooltip.
+  function mapButton(sessionId, progress, percent) {
     var a = $('map-btn').content.firstElementChild.cloneNode(true);
     a.href = '#/s/' + sessionId;
     a.title = 'Skill map · ' + progress;
     a.setAttribute('aria-label', 'Skill map, ' + progress);
+    a.querySelector('.map-num').textContent = percent || '–';
     return a;
   }
 
@@ -663,7 +664,7 @@
       a.appendChild(topic);
       a.appendChild(meta);
       li.appendChild(a);
-      li.appendChild(mapButton(s.id, progress));
+      li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : ''));
       li.appendChild(flashcardButton(s.id));
       li.appendChild(trashButton(s.id));
       list.appendChild(li);
