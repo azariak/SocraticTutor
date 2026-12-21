@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Socratic Tutor</title>
+  <meta name="description" content="A minimal browser-only Socratic tutoring app. Bring your own LLM API key.">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Set the theme before first paint so there is no flash: saved choice, else the OS setting.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('socratic-tutor.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#/">Socratic Tutor</a>
+      <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle light or dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="settings-open" aria-controls="settings" aria-expanded="false" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+          <circle cx="9" cy="7" r="2.4" fill="var(--surface)"/>
+          <circle cx="15" cy="17" r="2.4" fill="var(--surface)"/>
+        </svg>
+      </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Session bar: full width under the header, shown only on the chat page -->
+  <div class="wrap session-head" id="session-head" hidden>
+    <h1 id="session-title" class="session-title"></h1>
+    <div class="session-actions">
+      <button type="button" class="btn quiet" id="save-state">Save state</button>
+      <button type="button" class="btn quiet" id="copy-state" disabled>Copy state</button>
+    </div>
+  </div>
+
+  <main id="main" class="wrap">
+
+    <!-- Home: centred chat, then past topics -->
+    <section id="view-home" class="view" aria-labelledby="home-heading" hidden>
+      <h1 id="home-heading" class="sr-only">Start a tutoring session</h1>
+
+      <div class="chat">
+        <form class="composer" id="home-form">
+          <label for="home-input" class="sr-only">Topic or question</label>
+          <textarea id="home-input" rows="1" placeholder="e.g. Teach me how Git rebase works"></textarea>
+          <button type="submit" class="btn primary">Send</button>
+        </form>
+        <p class="hint">Enter sends · Shift+Enter adds a new line</p>
+        <p id="home-status" class="status" role="status"></p>
+      </div>
+
+      <section class="history" aria-labelledby="history-heading">
+        <h2 id="history-heading">Past topics</h2>
+        <ol class="history-list" id="history-list"></ol>
+        <button type="button" class="btn quiet more" id="history-more" hidden></button>
+        <p class="muted" id="history-empty">No topics yet.</p>
+      </section>
+    </section>
+
+    <!-- Session: the same chat view, opened from home or history -->
+    <section id="view-session" class="view" aria-labelledby="session-title" hidden>
+      <div class="chat">
+        <p id="state-status" class="status" role="status"></p>
+
+        <details class="skill-map" id="skill-map" open hidden>
+          <summary id="skill-map-summary">Skill map</summary>
+          <pre id="skill-map-text"></pre>
+        </details>
+
+        <div class="banner" id="session-error" role="alert" hidden></div>
+
+        <div class="chat-log" id="session-log" role="log" aria-live="polite"></div>
+
+        <div class="dock">
+          <form class="composer" id="session-form">
+            <label for="session-input" class="sr-only">Your answer or question</label>
+            <textarea id="session-input" rows="1" placeholder="Answer, ask, or type 'show progress'"></textarea>
+            <button type="submit" class="btn primary" id="session-send">Send</button>
+          </form>
+          <p class="hint">Enter sends · Shift+Enter adds a new line</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings: a sidebar on the right -->
+  <aside id="settings" class="drawer" aria-label="Settings" aria-hidden="true" inert>
+    <div class="drawer-head">
+      <h2>Settings</h2>
+      <button type="button" class="icon-btn" data-close="settings" aria-label="Close settings">×</button>
+    </div>
+
+    <form id="settings-form" class="drawer-body" autocomplete="off">
+      <div class="field">
+        <label for="set-provider">Provider</label>
+        <select id="set-provider">
+          <option value="anthropic">Anthropic (Messages API)</option>
+          <option value="google">Google Gemini</option>
+          <option value="openai">OpenAI-compatible (Chat Completions)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="set-model">Model</label>
+        <input id="set-model" type="text" spellcheck="false" placeholder="e.g. claude-sonnet-5-5">
+      </div>
+
+      <div class="field">
+        <label for="set-baseurl">Base URL</label>
+        <input id="set-baseurl" type="url" spellcheck="false" placeholder="https://api.anthropic.com">
+        <p class="help">Filled in when you pick a provider. For OpenAI-compatible, use the URL before /chat/completions, e.g. http://localhost:11434/v1.</p>
+      </div>
+
+      <div class="field">
+        <label for="set-apikey">API key</label>
+        <input id="set-apikey" type="password" autocomplete="off" spellcheck="false">
+        <label class="check"><input type="checkbox" id="set-show-key"> Show key</label>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="test-conn">Test connection</button>
+        <p id="test-status" class="status" role="status"></p>
+      </div>
+
+      <div class="note">
+        <p><strong>Your API key stays in this browser.</strong> It is saved in local storage and sent only to the Base URL above. Anyone using this browser profile can read it.</p>
+      </div>
+
+      <p id="settings-saved" class="status" role="status"></p>
+    </form>
+  </aside>
+
+  <!-- About: a second sidebar, opened from the footer -->
+  <aside id="about" class="drawer" aria-label="About this project" aria-hidden="true" inert>
+    <div class="drawer-head">
+      <h2>About this project</h2>
+      <button type="button" class="icon-btn" data-close="about" aria-label="Close about">×</button>
+    </div>
+    <div class="drawer-body about">
+      <p>Socratic Tutor teaches any topic by asking questions instead of lecturing. It checks what you already know, tracks your progress on a skill map, and re-tests earlier skills as you go.</p>
+      <p>It runs on the LLM of your choice (Anthropic, Google Gemini or any OpenAI-compatible API) using your own key. There is no server: your key and chats stay in this browser.</p>
+      <p>Built by <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a>.</p>
+      <div class="about-credit">
+        <h3>Credit</h3>
+        <p>The teaching method is the
+          <a href="https://github.com/janestreet/agent_skills/tree/master/socratic-tutor" target="_blank" rel="noopener">socratic-tutor</a>
+          skill, © Jane Street Group, LLC, used under the MIT License (<a href="skill/LICENSE.md" target="_blank" rel="noopener">license</a>).</p>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="wrap foot">
+    <p>
+      Built by <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a>
+      · <button type="button" class="link-btn" id="about-open" aria-controls="about" aria-expanded="false">About this project</button>
+    </p>
+  </footer>
+
+  <script src="skill/skill-text.js"></script>
+  <script src="render.js"></script>
+  <script src="storage.js"></script>
+  <script src="llm.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
