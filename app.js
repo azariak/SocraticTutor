@@ -583,6 +583,16 @@
 
   // ---------- Deleting a past topic ----------
 
+  // The map icon on a past-topic row: opens the topic, where its skill map is.
+  // The progress text (e.g. "progress 58%") is kept in the tooltip.
+  function mapButton(sessionId, progress) {
+    var a = $('map-btn').content.firstElementChild.cloneNode(true);
+    a.href = '#/s/' + sessionId;
+    a.title = 'Skill map · ' + progress;
+    a.setAttribute('aria-label', 'Skill map, ' + progress);
+    return a;
+  }
+
   // The trash icon on a past-topic row. Clicking it opens a confirm dialog first.
   function trashButton(sessionId) {
     var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
@@ -648,11 +658,12 @@
 
       var meta = document.createElement('div');
       meta.className = 'h-meta';
-      meta.textContent = 'Last studied ' + fmtDate(s.updatedAt) + ' · ' + progress;
+      meta.textContent = 'Last studied ' + fmtDate(s.updatedAt);
 
       a.appendChild(topic);
       a.appendChild(meta);
       li.appendChild(a);
+      li.appendChild(mapButton(s.id, progress));
       li.appendChild(flashcardButton(s.id));
       li.appendChild(trashButton(s.id));
       list.appendChild(li);
