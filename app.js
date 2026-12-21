@@ -581,6 +581,49 @@
     }
   }
 
+  // ---------- Deleting a past topic ----------
+
+  var armedSessionFor = null; // topic whose trash icon was clicked once; the next click deletes it
+
+  // The trash icon, or after one click, "Confirm delete" and "Cancel" in its place.
+  function trashButton(sessionId) {
+    var frag = document.createDocumentFragment();
+    if (armedSessionFor === sessionId) {
+      var confirm = document.createElement('button');
+      confirm.type = 'button';
+      confirm.className = 'btn quiet danger';
+      confirm.textContent = 'Confirm delete';
+      confirm.addEventListener('click', function () { deleteTopic(sessionId); });
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn quiet';
+      cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', function () {
+        armedSessionFor = null;
+        renderHome();
+      });
+      frag.appendChild(confirm);
+      frag.appendChild(cancel);
+      return frag;
+    }
+    var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
+    btn.addEventListener('click', function () {
+      armedSessionFor = sessionId;
+      renderHome();
+    });
+    frag.appendChild(btn);
+    return frag;
+  }
+
+  // Removes the topic from the list. Its flashcard decks are kept.
+  function deleteTopic(sessionId) {
+    armedSessionFor = null;
+    if (!Store.deleteSession(sessionId)) {
+      setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
+    }
+    renderHome();
+  }
+
   function flashcardButton(sessionId) {
     var btn = $('flashcard-btn').content.firstElementChild.cloneNode(true);
     btn.addEventListener('click', function () { createFlashcards(sessionId); });
@@ -622,6 +665,7 @@
       a.appendChild(meta);
       li.appendChild(a);
       li.appendChild(flashcardButton(s.id));
+      li.appendChild(trashButton(s.id));
       list.appendChild(li);
     });
     renderDecks();
@@ -692,6 +736,7 @@
   function route() {
     var id = sessionIdFromHash();
     var deck = deckRouteFromHash();
+    armedSessionFor = null; // navigating away cancels a pending topic delete
 
     if (id && !Store.getSession(id)) {
       location.hash = '#/'; // unknown id: fall back to home (fires hashchange again)

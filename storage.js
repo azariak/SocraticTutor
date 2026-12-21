@@ -60,6 +60,9 @@
       list.push(session);
       return write(SESSIONS_KEY, list);
     },
+    deleteSession: function (id) {
+      return write(SESSIONS_KEY, allSessions().filter(function (s) { return s.id !== id; }));
+    },
     // Decks, most recently updated first.
     getDecks: function () {
       return allDecks().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
