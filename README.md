@@ -1,6 +1,16 @@
 # Socratic Tutor
 
-A browser-only app where an LLM, using your own API key, teaches a topic by asking
+TODO:
+- Flashcards
+- Login (subscription, free tier, database)
+- Test modify with AI, spaced reptition etc...
+- Undo deck deletions
+- Use Jev to verify stuff?
+- Live deployment + free tier
+- More flaschard settings
+- Modify change and save states
+
+A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
 skill (© Jane Street Group, LLC, MIT, see `skill/LICENSE.md`).
 
