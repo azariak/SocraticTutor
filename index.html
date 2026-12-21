@@ -309,6 +309,16 @@
     </p>
   </footer>
 
+  <!-- Small confirm dialog, opened by askConfirm() in app.js -->
+  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title" class="confirm-title"></h2>
+    <p class="muted" id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn" id="confirm-cancel">Cancel</button>
+      <button type="button" class="btn danger-solid" id="confirm-ok">Delete</button>
+    </div>
+  </dialog>
+
   <!-- Per-row "Delete topic" icon on Home, cloned by app.js -->
   <template id="trash-btn">
     <button type="button" class="icon-btn row-action" aria-label="Delete topic" title="Delete topic">

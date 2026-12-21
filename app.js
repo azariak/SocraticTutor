@@ -583,41 +583,30 @@
 
   // ---------- Deleting a past topic ----------
 
-  var armedSessionFor = null; // topic whose trash icon was clicked once; the next click deletes it
-
-  // The trash icon, or after one click, "Confirm delete" and "Cancel" in its place.
+  // The trash icon on a past-topic row. Clicking it opens a confirm dialog first.
   function trashButton(sessionId) {
-    var frag = document.createDocumentFragment();
-    if (armedSessionFor === sessionId) {
-      var confirm = document.createElement('button');
-      confirm.type = 'button';
-      confirm.className = 'btn quiet danger';
-      confirm.textContent = 'Confirm delete';
-      confirm.addEventListener('click', function () { deleteTopic(sessionId); });
-      var cancel = document.createElement('button');
-      cancel.type = 'button';
-      cancel.className = 'btn quiet';
-      cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', function () {
-        armedSessionFor = null;
-        renderHome();
-      });
-      frag.appendChild(confirm);
-      frag.appendChild(cancel);
-      return frag;
-    }
     var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
     btn.addEventListener('click', function () {
-      armedSessionFor = sessionId;
-      renderHome();
+      askConfirm('Delete this topic?', 'Its chat will be removed. Flashcard decks made from it are kept.', 'Delete', function () {
+        deleteTopic(sessionId);
+      });
     });
-    frag.appendChild(btn);
-    return frag;
+    return btn;
+  }
+
+  // A small modal with Cancel and one action. onOk runs only if the user confirms.
+  var pendingConfirm = null;
+
+  function askConfirm(title, text, okLabel, onOk) {
+    $('confirm-title').textContent = title;
+    $('confirm-text').textContent = text;
+    $('confirm-ok').textContent = okLabel;
+    pendingConfirm = onOk;
+    $('confirm-dialog').showModal();
   }
 
   // Removes the topic from the list. Its flashcard decks are kept.
   function deleteTopic(sessionId) {
-    armedSessionFor = null;
     if (!Store.deleteSession(sessionId)) {
       setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
     }
@@ -736,7 +725,6 @@
   function route() {
     var id = sessionIdFromHash();
     var deck = deckRouteFromHash();
-    armedSessionFor = null; // navigating away cancels a pending topic delete
 
     if (id && !Store.getSession(id)) {
       location.hash = '#/'; // unknown id: fall back to home (fires hashchange again)
@@ -1063,6 +1051,17 @@
     });
     $('test-conn').addEventListener('click', testConnection);
     $('copy-email').addEventListener('click', copyFeedbackEmail);
+
+    $('confirm-cancel').addEventListener('click', function () {
+      pendingConfirm = null;
+      $('confirm-dialog').close();
+    });
+    $('confirm-ok').addEventListener('click', function () {
+      var run = pendingConfirm;
+      pendingConfirm = null;
+      $('confirm-dialog').close();
+      if (run) run();
+    });
 
     skillReady = loadSkill();
     window.addEventListener('hashchange', route);

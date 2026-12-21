@@ -439,6 +439,21 @@ main.wrap { max-width: 960px; }
 .deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
 .btn.quiet.danger { color: var(--danger); }
+
+/* Small confirm dialog */
+dialog.confirm {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  width: min(360px, calc(100% - 32px));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+dialog.confirm::backdrop { background: rgba(0, 0, 0, 0.4); }
+.confirm-title { margin: 0 0 6px; font-size: 16px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--bg); font-weight: 600; }
 .btn.quiet.danger.armed { color: var(--accent-fg); background: var(--danger); border-color: var(--danger); }
 
 .card-list {
