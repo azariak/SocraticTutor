@@ -450,14 +450,32 @@ main.wrap { max-width: 960px; }
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
-.card-front { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card-back { color: var(--muted); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Card text is edited in place, like the deck name: plain until hovered or focused. */
+.card-input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  line-height: 1.5;
+  padding: 4px 6px;
+  margin: 0 0 0 -7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.card-input.front { font-weight: 600; }
+.card-input.back { color: var(--muted); }
+.card-input:hover { border-color: var(--line); }
+.card-input:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .card-row-actions { display: flex; gap: 8px; margin-top: 6px; }
 .amend { margin-top: 16px; }
 #amend-panel { margin-top: 12px; }
 .amend-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .amend-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
-.card-edit .field textarea,
 .card-form .field textarea,
 #amend-panel .field textarea {
   font: inherit;
@@ -471,8 +489,6 @@ main.wrap { max-width: 960px; }
   resize: vertical;
 }
 .card-form { margin-top: 8px; }
-.card-edit { padding-top: 4px; }
-.card-edit .field { margin-bottom: 10px; }
 
 /* Study */
 .flashcard {

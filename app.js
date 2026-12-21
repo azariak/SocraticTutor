@@ -218,7 +218,6 @@
 
   // ---------- Flashcards: one deck ----------
 
-  var editingCard = null;   // id of the card open for editing, if any
   var deleteArmedFor = null; // deck id whose "Delete deck" was clicked once; a second click deletes it
   var study = null;          // { deckId, ids: cards still to review, total, done, revealed }
   var amend = null;          // { deckId, ops }: changes the AI proposed, waiting for Apply or Discard
@@ -271,28 +270,10 @@
   }
 
   function deleteCard(id, cardId) {
-    if (editingCard === cardId) editingCard = null;
     updateDeck(id, function (d) {
       d.cards = d.cards.filter(function (c) { return c.id !== cardId; });
     });
     renderDeck(id);
-  }
-
-  function editField(labelText, name, value) {
-    var wrap = document.createElement('div');
-    wrap.className = 'field';
-    var label = document.createElement('label');
-    label.textContent = labelText;
-    var ta = document.createElement('textarea');
-    ta.id = 'edit-' + name;
-    ta.name = name;
-    ta.rows = 2;
-    ta.maxLength = 1000;
-    ta.value = value;
-    label.htmlFor = ta.id;
-    wrap.appendChild(label);
-    wrap.appendChild(ta);
-    return wrap;
   }
 
   function actionButton(label, act) {
@@ -304,49 +285,59 @@
     return b;
   }
 
+  // A card's front and back are always editable in place, like the deck name.
+  // Changes save when the field loses focus. Enter saves; Shift+Enter adds a line.
+  function cardField(card, side, cls) {
+    var ta = document.createElement('textarea');
+    ta.className = 'card-input ' + cls;
+    ta.rows = 1;
+    ta.maxLength = 1000;
+    ta.value = card[side];
+    ta.setAttribute('aria-label', side === 'front' ? 'Card front' : 'Card back');
+    ta.addEventListener('input', function () { autosize(ta); });
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        ta.blur(); // blur fires the change event below
+      }
+    });
+    ta.addEventListener('change', function () { saveCardText(card.id, side, ta.value); });
+    return ta;
+  }
+
   function cardItem(card) {
     var li = document.createElement('li');
     li.className = 'card-item';
     li.dataset.card = card.id;
-
-    if (editingCard === card.id) {
-      var form = document.createElement('form');
-      form.className = 'card-edit';
-      form.appendChild(editField('Front', 'front', card.front));
-      form.appendChild(editField('Back', 'back', card.back));
-      var formActions = document.createElement('div');
-      formActions.className = 'card-row-actions';
-      var save = document.createElement('button');
-      save.type = 'submit';
-      save.className = 'btn primary';
-      save.textContent = 'Save';
-      formActions.appendChild(save);
-      formActions.appendChild(actionButton('Cancel', 'cancel'));
-      form.appendChild(formActions);
-      li.appendChild(form);
-      return li;
-    }
-
-    var front = document.createElement('div');
-    front.className = 'card-front';
-    front.textContent = card.front;
-    var back = document.createElement('div');
-    back.className = 'card-back';
-    back.textContent = card.back;
+    li.appendChild(cardField(card, 'front', 'front'));
+    li.appendChild(cardField(card, 'back', 'back'));
     var row = document.createElement('div');
     row.className = 'card-row-actions';
-    row.appendChild(actionButton('Edit', 'edit'));
     row.appendChild(actionButton('Delete', 'delete'));
-    li.appendChild(front);
-    li.appendChild(back);
     li.appendChild(row);
     return li;
+  }
+
+  // Saves one side of a card. An empty side is refused and the old text comes back.
+  function saveCardText(cardId, side, value) {
+    var id = currentDeckId();
+    var deck = id ? Store.getDeck(id) : null;
+    var card = deck && findCard(deck, cardId);
+    if (!card) return;
+    var clean = Flashcards.cleanText(value);
+    if (!clean) {
+      setStatus($('deck-status'), 'A card needs text on both sides.', true);
+      renderDeck(id);
+      return;
+    }
+    if (clean === card[side]) return;
+    updateDeck(id, function (d) { findCard(d, cardId)[side] = clean; });
+    setStatus($('deck-status'), '', false);
   }
 
   function renderDeck(id) {
     var deck = Store.getDeck(id);
     if (!deck) return;
-    if (editingCard && !findCard(deck, editingCard)) editingCard = null;
 
     $('deck-name').value = deck.name;
     var due = dueCount(deck, new Date());
@@ -365,13 +356,9 @@
     var list = $('card-list');
     list.replaceChildren();
     deck.cards.forEach(function (card) { list.appendChild(cardItem(card)); });
+    list.querySelectorAll('.card-input').forEach(autosize);
 
     renderAmend(id);
-
-    if (editingCard) {
-      var first = list.querySelector('form.card-edit textarea');
-      if (first) first.focus();
-    }
   }
 
   // ---------- Flashcards: modify with AI ----------
@@ -474,32 +461,7 @@
     if (!btn || !id) return;
     var li = btn.closest('li.card-item');
     var cardId = li ? li.dataset.card : null;
-    var act = btn.dataset.act;
-    if (act === 'edit') { editingCard = cardId; renderDeck(id); }
-    else if (act === 'cancel') { editingCard = null; renderDeck(id); }
-    else if (act === 'delete') deleteCard(id, cardId);
-  }
-
-  function onCardEditSubmit(e) {
-    var form = e.target;
-    if (!form.matches || !form.matches('form.card-edit')) return;
-    e.preventDefault();
-    var id = currentDeckId();
-    var li = form.closest('li.card-item');
-    if (!id || !li) return;
-    var front = Flashcards.cleanText(form.elements.front.value);
-    var back = Flashcards.cleanText(form.elements.back.value);
-    if (!front || !back) {
-      setStatus($('deck-status'), 'A card needs text on both sides.', true);
-      return;
-    }
-    var cardId = li.dataset.card;
-    updateDeck(id, function (d) {
-      var c = findCard(d, cardId);
-      if (c) { c.front = front; c.back = back; }
-    });
-    editingCard = null;
-    renderDeck(id);
+    if (btn.dataset.act === 'delete') deleteCard(id, cardId);
   }
 
   function onAddCard(e) {
@@ -1003,7 +965,6 @@
     });
     $('card-form').addEventListener('submit', onAddCard);
     $('card-list').addEventListener('click', onCardListClick);
-    $('card-list').addEventListener('submit', onCardEditSubmit);
     $('study-show').addEventListener('click', revealAnswer);
     $('study-grades').addEventListener('click', function (e) {
       var b = e.target.closest('[data-rating]');
