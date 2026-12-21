@@ -1,4 +1,11 @@
-/* app.js: hash routing between home and session, rendering, events, settings drawer. */
+/* app.js: routing, rendering, events, side panels.
+
+   All state lives in these places, and the screen is re-rendered from them:
+   - location.hash   which page: '#/' is Home, '#/s/<id>' is a chat
+   - Store           saved data in localStorage: settings, sessions (messages, savedState)
+   - turns[id]       per-chat UI state: status 'idle' | 'sending' | 'error'
+   - skillReady      promise of the SKILL.md text ('' if it could not load)
+   - the theme and side panels keep their state on DOM attributes (data-theme, setDrawer) */
 (function (global) {
   'use strict';
 
@@ -6,9 +13,8 @@
   var LLM = global.LLM;
   var Render = global.Render;
 
-  var pending = {}; // sessionId -> user text waiting for a reply
-  var errors = {};  // sessionId -> { message, draft }
-  var skillText = '';
+  var turns = {};
+  var skillReady = null; // set in init()
   var showAllHistory = false;
   var HISTORY_PREVIEW = 3;
 
@@ -77,15 +83,31 @@
     return wrap;
   }
 
+  // Per-chat UI state. status: 'idle' -> 'sending' -> 'idle' or 'error'; sending again clears an error.
+  // sending: the message waiting for a reply. error: the message to show.
+  // retry: text from a failed send, put back into the (shared) input box once.
+  function turn(id) {
+    return turns[id] || (turns[id] = { status: 'idle', sending: '', error: '', retry: '' });
+  }
+
   function sessionIdFromHash() {
     var m = /^#\/s\/([\w-]{1,80})$/.exec(location.hash || '');
     return m ? m[1] : null;
   }
 
+  // Placeholder: the flashcard feature is not built yet. Both buttons call this.
+  function createFlashcards(sessionId) {}
+
+  function flashcardButton(sessionId) {
+    var btn = $('flashcard-btn').content.firstElementChild.cloneNode(true);
+    btn.addEventListener('click', function () { createFlashcards(sessionId); });
+    return btn;
+  }
+
   function renderHome() {
     var list = $('history-list');
     list.replaceChildren();
-    var sessions = Store.getSessions().filter(function (s) { return s.messages.length > 0; });
+    var sessions = Store.getSessions();
     $('history-empty').hidden = sessions.length > 0;
 
     // Only the latest few, with a toggle once there are more.
@@ -105,8 +127,9 @@
       topic.textContent = s.topic;
 
       var map = Render.latestMap(s.messages);
-      var progress = 'not mapped yet';
-      if (map) progress = map.percent !== null ? 'progress ' + map.percent + '%' : 'map shown';
+      var progress = !s.messages.length ? 'not started'
+        : !map ? 'not mapped yet'
+        : map.percent !== null ? 'progress ' + map.percent + '%' : 'map shown';
 
       var meta = document.createElement('div');
       meta.className = 'h-meta';
@@ -115,6 +138,7 @@
       a.appendChild(topic);
       a.appendChild(meta);
       li.appendChild(a);
+      li.appendChild(flashcardButton(s.id));
       list.appendChild(li);
     });
   }
@@ -132,8 +156,8 @@
       return;
     }
     var stick = forceBottom || nearBottom();
-    var busy = !!pending[id];
-    var err = errors[id] || null;
+    var t = turn(id);
+    var busy = t.status === 'sending';
     var input = $('session-input');
 
     $('session-title').textContent = sess.topic;
@@ -144,18 +168,19 @@
       log.appendChild(messageNode(m.role, m.content));
     });
     if (busy) {
-      log.appendChild(messageNode('user', pending[id]));
+      log.appendChild(messageNode('user', t.sending));
       log.appendChild(thinkingNode());
     }
 
     var banner = $('session-error');
-    banner.hidden = !err;
-    banner.textContent = err ? err.message : '';
-    if (err && err.draft && !input.value) {
-      input.value = err.draft;
+    banner.hidden = t.status !== 'error';
+    banner.textContent = t.error;
+
+    if (t.retry && !input.value) {
+      input.value = t.retry;
       autosize(input);
-      err.draft = null; // restore the draft once
     }
+    t.retry = '';
 
     var map = Render.latestMap(sess.messages);
     $('skill-map').hidden = !map;
@@ -200,52 +225,42 @@
 
   // Sends one user turn to the LLM with the skill as the system prompt.
   // The user message is saved only after a reply arrives. On failure, the
-  // draft goes back into the composer and the error shows in the chat.
+  // text goes back into the input box and the error shows in the chat.
   async function sendTurn(id, text, opts) {
     opts = opts || {};
     var clean = String(text || '').trim();
-    if (!clean || pending[id]) return;
-    var sess = Store.getSession(id);
-    if (!sess) return;
+    var t = turn(id);
+    if (!clean || t.status === 'sending' || !Store.getSession(id)) return;
 
-    if (!skillText) {
-      errors[id] = {
-        message: 'The tutoring skill did not load. Check that skill/SKILL.md sits next to index.html.',
-        draft: opts.saveState ? null : text
-      };
-      renderIfCurrent(id);
-      return;
-    }
-
-    pending[id] = clean;
-    delete errors[id];
+    t.status = 'sending';
+    t.sending = clean;
+    t.error = '';
     renderIfCurrent(id, true); // the user just sent: always show their message
 
-    var history = sess.messages.map(function (m) {
-      return { role: m.role, content: m.content };
-    });
-    history.push({ role: 'user', content: clean });
-
     try {
-      var reply = await LLM.callLLM(history, skillText, Store.getSettings());
-      var fresh = Store.getSession(id) || sess;
-      var t = nowISO();
-      fresh.messages.push({ role: 'user', content: clean, at: t }, { role: 'assistant', content: reply, at: t });
-      if (opts.saveState) fresh.savedState = { text: reply, at: t };
-      fresh.updatedAt = t;
-      if (!Store.putSession(fresh)) {
-        errors[id] = {
-          message: 'The reply arrived, but browser storage is full or blocked, so this session was not saved.',
-          draft: null
-        };
+      var system = await skillReady; // waits if SKILL.md is still loading
+      if (!system) throw new Error('The tutoring skill did not load. Check that skill/SKILL.md sits next to index.html.');
+      var sess = Store.getSession(id);
+      var history = sess.messages
+        .map(function (m) { return { role: m.role, content: m.content }; })
+        .concat({ role: 'user', content: clean });
+
+      var reply = await LLM.callLLM(history, system, Store.getSettings());
+      var at = nowISO();
+      sess = Store.getSession(id) || sess;
+      sess.messages.push({ role: 'user', content: clean, at: at }, { role: 'assistant', content: reply, at: at });
+      if (opts.saveState) sess.savedState = { text: reply, at: at };
+      sess.updatedAt = at;
+      if (!Store.putSession(sess)) {
+        throw new Error('The reply arrived, but browser storage is full or blocked, so this session was not saved.');
       }
+      t.status = 'idle';
     } catch (err) {
-      errors[id] = {
-        message: err && err.message ? err.message : 'Something went wrong.',
-        draft: opts.saveState ? null : clean
-      };
+      t.status = 'error';
+      t.error = (err && err.message) || 'Something went wrong.';
+      if (!opts.saveState) t.retry = clean; // give the text back to retry
     } finally {
-      delete pending[id];
+      t.sending = '';
       renderIfCurrent(id);
     }
   }
@@ -311,6 +326,7 @@
   }
 
   function persistSettings() {
+    setStatus($('test-status'), '', false); // an old test result no longer applies
     var ok = Store.saveSettings(readSettingsForm());
     setStatus($('settings-saved'), ok ? 'Saved in this browser.' : 'Could not save: browser storage is blocked or full.', !ok);
   }
@@ -403,7 +419,7 @@
       var id = sessionIdFromHash();
       var input = $('session-input');
       var text = input.value;
-      if (!id || !text.trim() || pending[id]) return;
+      if (!id || !text.trim() || turn(id).status === 'sending') return;
       input.value = '';
       autosize(input);
       sendTurn(id, text);
@@ -414,6 +430,7 @@
       if (id) sendTurn(id, 'save state', { saveState: true });
     });
     $('copy-state').addEventListener('click', copyState);
+    $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });
 
     Object.keys(DRAWER_OPENERS).forEach(function (id) {
       $(DRAWER_OPENERS[id]).addEventListener('click', function () { toggleDrawer(id); });
@@ -442,11 +459,9 @@
     });
     $('test-conn').addEventListener('click', testConnection);
 
+    skillReady = loadSkill();
     window.addEventListener('hashchange', route);
     route();
-    loadSkill().then(function (text) {
-      skillText = text;
-    });
   }
 
   init();

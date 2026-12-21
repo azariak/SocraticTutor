@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Socratic Tutor</title>
   <meta name="description" content="A minimal browser-only Socratic tutoring app. Bring your own LLM API key.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script>
     // Set the theme before first paint so there is no flash: saved choice, else the OS setting.
@@ -21,7 +22,7 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="#/">Socratic Tutor</a>
+      <a class="brand" href="#/"><img src="favicon.svg" alt="" width="24" height="24">Socratic Tutor</a>
       <div class="topbar-actions">
       <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle light or dark mode">
         <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -50,6 +51,7 @@
     <div class="session-actions">
       <button type="button" class="btn quiet" id="save-state">Save state</button>
       <button type="button" class="btn quiet" id="copy-state" disabled>Copy state</button>
+      <button type="button" class="btn quiet" id="session-flashcards">Create flashcards</button>
     </div>
   </div>
 
@@ -70,7 +72,10 @@
       </div>
 
       <section class="history" aria-labelledby="history-heading">
-        <h2 id="history-heading">Past topics</h2>
+        <div class="history-head">
+          <h2 id="history-heading">Past topics</h2>
+          <span aria-hidden="true">Flashcards</span>
+        </div>
         <ol class="history-list" id="history-list"></ol>
         <button type="button" class="btn quiet more" id="history-more" hidden></button>
         <p class="muted" id="history-empty">No topics yet.</p>
@@ -160,12 +165,12 @@
     <div class="drawer-body about">
       <p>Socratic Tutor teaches any topic by asking questions instead of lecturing. It checks what you already know, tracks your progress on a skill map, and re-tests earlier skills as you go.</p>
       <p>It runs on the LLM of your choice (Anthropic, Google Gemini or any OpenAI-compatible API) using your own key. There is no server: your key and chats stay in this browser.</p>
-      <p>Built by <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a>.</p>
       <div class="about-credit">
         <h3>Credit</h3>
         <p>The teaching method is the
-          <a href="https://github.com/janestreet/agent_skills/tree/master/socratic-tutor" target="_blank" rel="noopener">socratic-tutor</a>
-          skill, © Jane Street Group, LLC, used under the MIT License (<a href="skill/LICENSE.md" target="_blank" rel="noopener">license</a>).</p>
+          <a href="https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md" target="_blank" rel="noopener">socratic-tutor</a>
+          skill, © Jane Street Group, LLC, used under the MIT License (<a href="https://github.com/janestreet/agent_skills/blob/master/LICENSE.md" target="_blank" rel="noopener">license</a>).</p>
+        <p>© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a></p>
       </div>
     </div>
   </aside>
@@ -176,6 +181,16 @@
       · <button type="button" class="link-btn" id="about-open" aria-controls="about" aria-expanded="false">About this project</button>
     </p>
   </footer>
+
+  <!-- Per-row "Create flashcards" icon on Home, cloned by app.js -->
+  <template id="flashcard-btn">
+    <button type="button" class="icon-btn row-action" aria-label="Create flashcards" title="Create flashcards">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="7" width="14" height="12" rx="2"/>
+        <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>
+      </svg>
+    </button>
+  </template>
 
   <script src="skill/skill-text.js"></script>
   <script src="render.js"></script>

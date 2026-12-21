@@ -128,6 +128,9 @@ body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
   height: 100%;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
@@ -149,13 +152,9 @@ body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
 .icon-sun, [data-theme="dark"] .icon-moon { display: none; }
 [data-theme="dark"] .icon-sun { display: block; }
 
-/* Home: the text box and past topics sit together in the middle of the screen. */
-#view-home {
-  min-height: calc(100vh - 200px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
+/* Home: the text box sits at a fixed height near the middle of the screen, so
+   showing more past topics only adds rows below it instead of moving it. */
+#view-home { padding-top: max(20px, 28vh); }
 #view-home .hint { text-align: center; }
 
 main { flex: 1; width: 100%; padding-bottom: 32px; }
@@ -310,10 +309,11 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   color: var(--muted);
   padding: 6px 10px;
 }
-.btn.quiet:hover { color: var(--fg); background: var(--surface); }
+.btn.quiet:hover { color: var(--fg); }
 
 /* Session header */
 .session-head {
+  width: 100%;     /* body is a flex column, so without this the bar shrinks to its content */
   max-width: none; /* full width: title at the far left, buttons at the far right */
   display: flex;
   flex-wrap: wrap;
@@ -329,7 +329,10 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.session-actions { display: flex; gap: 6px; }
+/* Title lines up with the logo; buttons line up under the settings icon
+   (the 8px matches the space around the icon inside its 36px button). */
+.session-actions { display: flex; gap: 16px; margin-right: 8px; }
+.session-actions .btn { padding-inline: 0; }
 
 .skill-map {
   margin: 8px 0;
@@ -356,21 +359,42 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.history h2 {
-  margin: 0 0 4px;
+/* Heading row: "Past topics" left, "Flashcards" right above the row icons. */
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.history-head > * {
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+/* No topics yet: nothing to label. */
+.history:has(#history-empty:not([hidden])) .history-head span { display: none; }
 .history-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.history-list li { border-bottom: 1px solid var(--line); }
+.history-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+/* Row actions stay faint until the row is hovered or focused; full strength on touch screens. */
+.row-action { opacity: 0.35; transition: opacity 0.1s; }
+.history-list li:hover .row-action,
+.row-action:focus-visible { opacity: 1; }
+@media (hover: none) { .row-action { opacity: 1; } }
 .history-item {
+  flex: 1;
+  min-width: 0;
   display: block;
   padding: 10px 4px;
   color: var(--fg);
@@ -379,7 +403,9 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 .history-item:hover .h-topic { text-decoration: underline; }
 .h-topic { font-size: 14px; }
 .h-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.history .more { display: block; margin: 6px auto 0; font-size: 13px; }
+/* "Show all N": right-aligned under the flashcard icons (9px = the space beside the 18px icon in its 36px button). */
+.history .more { display: block; margin: 6px 9px 0 auto; padding-inline: 0; font-size: 13px; opacity: 0.75; }
+.history .more:hover { opacity: 1; }
 .muted { color: var(--muted); font-size: 14px; }
 
 /* Settings drawer (right sidebar) */
