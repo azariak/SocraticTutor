@@ -4,6 +4,7 @@
 
   var SETTINGS_KEY = 'socratic-tutor.settings.v1';
   var SESSIONS_KEY = 'socratic-tutor.sessions.v1';
+  var FLASHCARDS_KEY = 'socratic-tutor.flashcards.v1'; // flashcard decks, each with its cards and FSRS state
 
   var DEFAULT_SETTINGS = {
     provider: 'anthropic',
@@ -35,6 +36,11 @@
     return Array.isArray(list) ? list.filter(function (s) { return s && s.id && Array.isArray(s.messages); }) : [];
   }
 
+  function allDecks() {
+    var list = read(FLASHCARDS_KEY, []);
+    return Array.isArray(list) ? list.filter(function (d) { return d && d.id && Array.isArray(d.cards); }) : [];
+  }
+
   global.Store = {
     getSettings: function () {
       return Object.assign({}, DEFAULT_SETTINGS, read(SETTINGS_KEY, {}));
@@ -53,6 +59,21 @@
       var list = allSessions().filter(function (s) { return s.id !== session.id; });
       list.push(session);
       return write(SESSIONS_KEY, list);
+    },
+    // Decks, most recently updated first.
+    getDecks: function () {
+      return allDecks().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+    },
+    getDeck: function (id) {
+      return allDecks().find(function (d) { return d.id === id; }) || null;
+    },
+    putDeck: function (deck) {
+      var list = allDecks().filter(function (d) { return d.id !== deck.id; });
+      list.push(deck);
+      return write(FLASHCARDS_KEY, list);
+    },
+    deleteDeck: function (id) {
+      return write(FLASHCARDS_KEY, allDecks().filter(function (d) { return d.id !== id; }));
     },
     uid: function () {
       return crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);

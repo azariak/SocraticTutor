@@ -71,21 +71,34 @@
         <p id="home-status" class="status" role="status"></p>
       </div>
 
-      <section class="history" aria-labelledby="history-heading">
-        <div class="history-head">
-          <h2 id="history-heading">Past topics</h2>
-          <span aria-hidden="true">Flashcards</span>
-        </div>
-        <ol class="history-list" id="history-list"></ol>
-        <button type="button" class="btn quiet more" id="history-more" hidden></button>
-        <p class="muted" id="history-empty">No topics yet.</p>
-      </section>
+      <p id="home-flash-status" class="status" role="status"></p>
+
+      <div class="home-lists">
+        <section class="history" aria-labelledby="history-heading">
+          <div class="history-head">
+            <h2 id="history-heading">Past topics</h2>
+          </div>
+          <ol class="history-list" id="history-list"></ol>
+          <button type="button" class="btn quiet more" id="history-more" hidden></button>
+          <p class="muted" id="history-empty">No topics yet.</p>
+        </section>
+
+        <section class="history" aria-labelledby="decks-heading">
+          <div class="history-head">
+            <h2 id="decks-heading">Flashcards</h2>
+            <button type="button" class="btn quiet" id="new-deck">New deck</button>
+          </div>
+          <ol class="history-list" id="deck-list"></ol>
+          <p class="muted" id="decks-empty">No decks yet. Use the flashcard icon next to a topic, or make a deck from scratch.</p>
+        </section>
+      </div>
     </section>
 
     <!-- Session: the same chat view, opened from home or history -->
     <section id="view-session" class="view" aria-labelledby="session-title" hidden>
       <div class="chat">
         <p id="state-status" class="status" role="status"></p>
+        <p id="session-flash-status" class="status" role="status"></p>
 
         <details class="skill-map" id="skill-map" open hidden>
           <summary id="skill-map-summary">Skill map</summary>
@@ -103,6 +116,81 @@
             <button type="submit" class="btn primary" id="session-send">Send</button>
           </form>
           <p class="hint">Shift+Enter adds a new line</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deck: one flashcard deck. Rename it, edit or delete its cards, or study it -->
+    <section id="view-deck" class="view" aria-label="Flashcard deck" hidden>
+      <div class="chat">
+        <p class="deck-nav"><a href="#/" class="btn quiet">← Home</a></p>
+
+        <label for="deck-name" class="sr-only">Deck name</label>
+        <input id="deck-name" class="deck-name" type="text" maxlength="120" spellcheck="false">
+        <p class="muted" id="deck-meta"></p>
+
+        <div class="deck-actions">
+          <a class="btn primary" id="deck-study" href="#/" hidden>Study</a>
+          <button type="button" class="btn quiet danger" id="deck-delete">Delete deck</button>
+        </div>
+        <p id="deck-status" class="status" role="status"></p>
+
+        <h2 class="subhead">Cards</h2>
+        <ol class="card-list" id="card-list"></ol>
+        <p class="muted" id="deck-empty" hidden>No cards yet. Add one below.</p>
+
+        <form class="card-form" id="card-form">
+          <h2 class="subhead">Add a card</h2>
+          <div class="field">
+            <label for="card-front">Front</label>
+            <textarea id="card-front" rows="2" maxlength="1000"></textarea>
+          </div>
+          <div class="field">
+            <label for="card-back">Back</label>
+            <textarea id="card-back" rows="2" maxlength="1000"></textarea>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn primary">Add card</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Study: review the cards that are due, scheduled by FSRS -->
+    <section id="view-study" class="view" aria-label="Study flashcards" hidden>
+      <div class="chat">
+        <div class="study-nav">
+          <a id="study-back" class="btn quiet" href="#/">← Back to deck</a>
+          <span class="muted" id="study-progress"></span>
+        </div>
+
+        <div id="study-card-wrap">
+          <article class="flashcard">
+            <p class="fc-label">Question</p>
+            <div class="fc-text" id="study-front"></div>
+            <div id="study-answer" hidden>
+              <hr class="fc-rule">
+              <p class="fc-label">Answer</p>
+              <div class="fc-text" id="study-back-text"></div>
+            </div>
+          </article>
+
+          <div class="study-controls">
+            <button type="button" class="btn primary wide" id="study-show">Show answer</button>
+            <div class="grades" id="study-grades" hidden>
+              <button type="button" class="btn" data-rating="Again"><span>Again</span><small></small></button>
+              <button type="button" class="btn" data-rating="Hard"><span>Hard</span><small></small></button>
+              <button type="button" class="btn" data-rating="Good"><span>Good</span><small></small></button>
+              <button type="button" class="btn" data-rating="Easy"><span>Easy</span><small></small></button>
+            </div>
+            <p id="study-status" class="status" role="status"></p>
+            <p class="hint">Space shows the answer. Then 1 to 4 rates it.</p>
+          </div>
+        </div>
+
+        <div id="study-done" hidden>
+          <p class="fc-done" id="study-done-text"></p>
+          <p><a class="btn" id="study-done-back" href="#/">Back to deck</a></p>
         </div>
       </div>
     </section>
@@ -200,6 +288,8 @@
   <script src="render.js"></script>
   <script src="storage.js"></script>
   <script src="llm.js"></script>
+  <script src="vendor/ts-fsrs.umd.js"></script>
+  <script src="flashcards.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -356,14 +356,19 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-/* Heading row: "Past topics" left, "Flashcards" right above the row icons. */
+/* Past topics and Flashcards sit side by side on wide screens, stacked on phones. */
+.home-lists { display: grid; gap: 0 40px; }
+@media (min-width: 760px) {
+  .home-lists { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+/* Heading row: the label on the left, an optional action (New deck) on the right. */
 .history-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   margin-bottom: 4px;
 }
-.history-head > * {
+.history-head h2 {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
@@ -371,8 +376,6 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-/* No topics yet: nothing to label. */
-.history:has(#history-empty:not([hidden])) .history-head span { display: none; }
 .history-list {
   list-style: none;
   margin: 0;
@@ -404,6 +407,100 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 .history .more { display: block; margin: 6px 9px 0 auto; padding-inline: 0; font-size: 13px; opacity: 0.75; }
 .history .more:hover { opacity: 1; }
 .muted { color: var(--muted); font-size: 14px; }
+
+/* Wide enough for the two home lists; the chat column stays 680px, centred. */
+main.wrap { max-width: 960px; }
+.chat { max-width: 680px; margin: 0 auto; }
+
+/* Flashcards: deck page, card editor, study view */
+.deck-nav { margin: 0 0 8px -10px; }
+.study-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.deck-name {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  padding: 6px 8px;
+  margin: 0 0 2px -8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+}
+.deck-name:hover { border-color: var(--line); }
+.deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
+.deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.btn.quiet.danger { color: var(--danger); }
+.btn.quiet.danger.armed { color: var(--accent-fg); background: var(--danger); border-color: var(--danger); }
+
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.card-front { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-back { color: var(--muted); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-row-actions { display: flex; gap: 8px; margin-top: 6px; }
+.card-edit .field textarea,
+.card-form .field textarea {
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  width: 100%;
+  resize: vertical;
+}
+.card-form { margin-top: 8px; }
+.card-edit { padding-top: 4px; }
+.card-edit .field { margin-bottom: 10px; }
+
+/* Study */
+.flashcard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  min-height: 160px;
+}
+.fc-label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.fc-text { font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fc-rule { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.study-controls { margin-top: 16px; }
+.btn.wide { display: block; width: 100%; padding-block: 12px; }
+.grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.grades .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 10px;
+  line-height: 1.2;
+}
+.grades .btn small { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.fc-done { font-size: 16px; margin: 16px 0 12px; }
 
 /* Settings drawer (right sidebar) */
 .drawer {

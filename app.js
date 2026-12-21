@@ -1,8 +1,10 @@
 /* app.js: routing, rendering, events, side panels.
 
    All state lives in these places, and the screen is re-rendered from them:
-   - location.hash   which page: '#/' is Home, '#/s/<id>' is a chat
-   - Store           saved data in localStorage: settings, sessions (messages, savedState)
+   - location.hash   which page: '#/' is Home, '#/s/<id>' is a chat,
+                     '#/d/<id>' is a flashcard deck, '#/d/<id>/study' is studying it
+   - Store           saved data in localStorage: settings, sessions (messages, savedState), flashcard decks
+   - study           the review queue for the deck being studied (FSRS scheduling in flashcards.js)
    - turns[id]       per-chat UI state: status 'idle' | 'sending' | 'error'
    - skillReady      promise of the SKILL.md text ('' if it could not load)
    - the theme and side panels keep their state on DOM attributes (data-theme, setDrawer) */
@@ -95,8 +97,422 @@
     return m ? m[1] : null;
   }
 
-  // Placeholder: the flashcard feature is not built yet. Both buttons call this.
-  function createFlashcards(sessionId) {}
+  // '#/d/<id>' is a deck, '#/d/<id>/study' is studying it. Returns { id, study } or null.
+  function deckRouteFromHash() {
+    var m = /^#\/d\/([\w-]{1,80})(\/study)?$/.exec(location.hash || '');
+    return m ? { id: m[1], study: !!m[2] } : null;
+  }
+
+  // ---------- Flashcards: making a deck from a chat ----------
+
+  var generating = {}; // session id -> true while its cards are being made
+
+  // Asks the LLM for cards based on the whole conversation, then saves them as a new deck.
+  async function createFlashcards(sessionId) {
+    if (!sessionId || generating[sessionId]) return;
+    var sess = Store.getSession(sessionId);
+    if (!sess) return;
+    var statusEl = $(sessionIdFromHash() ? 'session-flash-status' : 'home-flash-status');
+    if (!sess.messages.length) {
+      setStatus(statusEl, 'Chat about the topic first, then make flashcards from it.', true);
+      return;
+    }
+
+    var startHash = location.hash;
+    generating[sessionId] = true;
+    setStatus(statusEl, 'Making flashcards from this conversation…', false);
+    try {
+      var reply = await LLM.callLLM(Flashcards.buildMessages(sess.messages), Flashcards.SYSTEM, Store.getSettings());
+      var cards = Flashcards.parseCards(reply);
+      var now = nowISO();
+      var deck = {
+        id: Store.uid(),
+        name: sess.topic,
+        createdAt: now,
+        updatedAt: now,
+        cards: cards.map(function (c) {
+          return { id: Store.uid(), front: c.front, back: c.back, createdAt: now, fsrs: Flashcards.newCard(new Date(now)) };
+        })
+      };
+      if (!Store.putDeck(deck)) {
+        throw new Error('The flashcards were made, but browser storage is full or blocked, so they were not saved.');
+      }
+      setStatus(statusEl, '', false);
+      if (location.hash === startHash) location.hash = '#/d/' + deck.id; // still on the same page: open the new deck
+      else if (!sessionIdFromHash() && !deckRouteFromHash()) renderHome(); // back on Home: show it in the list
+    } catch (err) {
+      setStatus(statusEl, (err && err.message) || 'Could not make flashcards.', true);
+    } finally {
+      delete generating[sessionId];
+    }
+  }
+
+  // A deck from scratch, opened ready to name.
+  function newDeck() {
+    var now = nowISO();
+    var deck = { id: Store.uid(), name: 'Untitled deck', createdAt: now, updatedAt: now, cards: [] };
+    if (!Store.putDeck(deck)) {
+      setStatus($('home-flash-status'), 'Could not create a deck: browser storage is full or blocked.', true);
+      return;
+    }
+    location.hash = '#/d/' + deck.id;
+  }
+
+  function plural(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
+  }
+
+  function dueCount(deck, now) {
+    return deck.cards.filter(function (c) { return Flashcards.isDue(c.fsrs, now); }).length;
+  }
+
+  function findCard(deck, cardId) {
+    return deck.cards.find(function (c) { return c.id === cardId; }) || null;
+  }
+
+  // A wait as a short label, for the rating buttons and "next card due": <1m, 10m, 3h, 12d.
+  function fmtInterval(ms) {
+    if (ms < 60000) return '<1m';
+    var m = Math.round(ms / 60000);
+    if (m < 60) return m + 'm';
+    var h = Math.round(m / 60);
+    if (h < 24) return h + 'h';
+    return Math.round(h / 24) + 'd';
+  }
+
+  function renderDecks() {
+    var list = $('deck-list');
+    var decks = Store.getDecks();
+    var now = new Date();
+    list.replaceChildren();
+    $('decks-empty').hidden = decks.length > 0;
+
+    decks.forEach(function (d) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.className = 'history-item';
+      a.href = '#/d/' + d.id;
+
+      var name = document.createElement('div');
+      name.className = 'h-topic';
+      name.textContent = d.name;
+
+      var meta = document.createElement('div');
+      meta.className = 'h-meta';
+      meta.textContent = plural(d.cards.length, 'card') + ' · ' + dueCount(d, now) + ' due';
+
+      a.appendChild(name);
+      a.appendChild(meta);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  // ---------- Flashcards: one deck ----------
+
+  var editingCard = null;   // id of the card open for editing, if any
+  var deleteArmedFor = null; // deck id whose "Delete deck" was clicked once; a second click deletes it
+  var study = null;          // { deckId, ids: cards still to review, total, done, revealed }
+
+  function currentDeckId() {
+    var r = deckRouteFromHash();
+    return r ? r.id : null;
+  }
+
+  // Saves a change to one deck. mutate() edits the deck object in place.
+  function updateDeck(id, mutate) {
+    var deck = Store.getDeck(id);
+    if (!deck) return false;
+    mutate(deck);
+    deck.updatedAt = nowISO();
+    if (!Store.putDeck(deck)) {
+      setStatus($('deck-status'), 'Could not save: browser storage is full or blocked.', true);
+      return false;
+    }
+    return true;
+  }
+
+  function renameDeck(id, name) {
+    var clean = Flashcards.cleanText(name) || 'Untitled deck';
+    updateDeck(id, function (d) { d.name = clean; });
+    renderDeck(id);
+  }
+
+  function onDeleteDeck(id) {
+    if (deleteArmedFor !== id) { // first click: ask for a second one
+      deleteArmedFor = id;
+      renderDeck(id);
+      return;
+    }
+    if (!Store.deleteDeck(id)) {
+      setStatus($('deck-status'), 'Could not delete: browser storage is blocked.', true);
+      return;
+    }
+    location.hash = '#/';
+  }
+
+  function addCard(id, front, back) {
+    if (!updateDeck(id, function (d) {
+      d.cards.push({ id: Store.uid(), front: front, back: back, createdAt: nowISO(), fsrs: Flashcards.newCard(new Date()) });
+    })) return;
+    $('card-front').value = '';
+    $('card-back').value = '';
+    setStatus($('deck-status'), 'Card added.', false);
+    renderDeck(id);
+  }
+
+  function deleteCard(id, cardId) {
+    if (editingCard === cardId) editingCard = null;
+    updateDeck(id, function (d) {
+      d.cards = d.cards.filter(function (c) { return c.id !== cardId; });
+    });
+    renderDeck(id);
+  }
+
+  function editField(labelText, name, value) {
+    var wrap = document.createElement('div');
+    wrap.className = 'field';
+    var label = document.createElement('label');
+    label.textContent = labelText;
+    var ta = document.createElement('textarea');
+    ta.id = 'edit-' + name;
+    ta.name = name;
+    ta.rows = 2;
+    ta.maxLength = 1000;
+    ta.value = value;
+    label.htmlFor = ta.id;
+    wrap.appendChild(label);
+    wrap.appendChild(ta);
+    return wrap;
+  }
+
+  function actionButton(label, act) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn quiet';
+    b.dataset.act = act;
+    b.textContent = label;
+    return b;
+  }
+
+  function cardItem(card) {
+    var li = document.createElement('li');
+    li.className = 'card-item';
+    li.dataset.card = card.id;
+
+    if (editingCard === card.id) {
+      var form = document.createElement('form');
+      form.className = 'card-edit';
+      form.appendChild(editField('Front', 'front', card.front));
+      form.appendChild(editField('Back', 'back', card.back));
+      var formActions = document.createElement('div');
+      formActions.className = 'card-row-actions';
+      var save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'btn primary';
+      save.textContent = 'Save';
+      formActions.appendChild(save);
+      formActions.appendChild(actionButton('Cancel', 'cancel'));
+      form.appendChild(formActions);
+      li.appendChild(form);
+      return li;
+    }
+
+    var front = document.createElement('div');
+    front.className = 'card-front';
+    front.textContent = card.front;
+    var back = document.createElement('div');
+    back.className = 'card-back';
+    back.textContent = card.back;
+    var row = document.createElement('div');
+    row.className = 'card-row-actions';
+    row.appendChild(actionButton('Edit', 'edit'));
+    row.appendChild(actionButton('Delete', 'delete'));
+    li.appendChild(front);
+    li.appendChild(back);
+    li.appendChild(row);
+    return li;
+  }
+
+  function renderDeck(id) {
+    var deck = Store.getDeck(id);
+    if (!deck) return;
+    if (editingCard && !findCard(deck, editingCard)) editingCard = null;
+
+    $('deck-name').value = deck.name;
+    var due = dueCount(deck, new Date());
+    $('deck-meta').textContent = plural(deck.cards.length, 'card') + ' · ' + due + ' due now';
+
+    var studyLink = $('deck-study');
+    studyLink.hidden = !deck.cards.length;
+    studyLink.href = '#/d/' + id + '/study';
+    studyLink.textContent = due ? 'Study · ' + due + ' due' : 'Study';
+
+    var armed = deleteArmedFor === id;
+    $('deck-delete').textContent = armed ? 'Yes, delete this deck' : 'Delete deck';
+    $('deck-delete').classList.toggle('armed', armed);
+    $('deck-empty').hidden = deck.cards.length > 0;
+
+    var list = $('card-list');
+    list.replaceChildren();
+    deck.cards.forEach(function (card) { list.appendChild(cardItem(card)); });
+
+    if (editingCard) {
+      var first = list.querySelector('form.card-edit textarea');
+      if (first) first.focus();
+    }
+  }
+
+  function onCardListClick(e) {
+    var btn = e.target.closest('button[data-act]');
+    var id = currentDeckId();
+    if (!btn || !id) return;
+    var li = btn.closest('li.card-item');
+    var cardId = li ? li.dataset.card : null;
+    var act = btn.dataset.act;
+    if (act === 'edit') { editingCard = cardId; renderDeck(id); }
+    else if (act === 'cancel') { editingCard = null; renderDeck(id); }
+    else if (act === 'delete') deleteCard(id, cardId);
+  }
+
+  function onCardEditSubmit(e) {
+    var form = e.target;
+    if (!form.matches || !form.matches('form.card-edit')) return;
+    e.preventDefault();
+    var id = currentDeckId();
+    var li = form.closest('li.card-item');
+    if (!id || !li) return;
+    var front = Flashcards.cleanText(form.elements.front.value);
+    var back = Flashcards.cleanText(form.elements.back.value);
+    if (!front || !back) {
+      setStatus($('deck-status'), 'A card needs text on both sides.', true);
+      return;
+    }
+    var cardId = li.dataset.card;
+    updateDeck(id, function (d) {
+      var c = findCard(d, cardId);
+      if (c) { c.front = front; c.back = back; }
+    });
+    editingCard = null;
+    renderDeck(id);
+  }
+
+  function onAddCard(e) {
+    e.preventDefault();
+    var id = currentDeckId();
+    if (!id) return;
+    var front = Flashcards.cleanText($('card-front').value);
+    var back = Flashcards.cleanText($('card-back').value);
+    if (!front || !back) {
+      setStatus($('deck-status'), 'A card needs text on both sides.', true);
+      return;
+    }
+    addCard(id, front, back);
+  }
+
+  // ---------- Flashcards: study ----------
+
+  // Builds the day's queue: every card that is due now, earliest due first.
+  function startStudy(deckId) {
+    var deck = Store.getDeck(deckId);
+    var now = new Date();
+    var due = deck.cards
+      .filter(function (c) { return Flashcards.isDue(c.fsrs, now); })
+      .sort(function (a, b) { return new Date(a.fsrs.due) - new Date(b.fsrs.due); });
+    study = {
+      deckId: deckId,
+      ids: due.map(function (c) { return c.id; }),
+      total: due.length,
+      done: 0,
+      revealed: false
+    };
+  }
+
+  // The soonest time a card in this deck comes due again, as a label like "in 3h".
+  function nextDueLabel(deck, now) {
+    var later = deck.cards
+      .map(function (c) { return new Date(c.fsrs.due).getTime(); })
+      .filter(function (t) { return t > now.getTime(); });
+    if (!later.length) return '';
+    return 'The next card is due in ' + fmtInterval(Math.min.apply(null, later) - now.getTime()) + '.';
+  }
+
+  function renderStudy(id) {
+    var deck = Store.getDeck(id);
+    if (!deck) return;
+    if (!study || study.deckId !== id) startStudy(id);
+    $('study-back').href = '#/d/' + id;
+    $('study-done-back').href = '#/d/' + id;
+
+    // Skip any queued card that was deleted since the queue was built.
+    var card = null;
+    while (study.ids.length && !card) {
+      card = findCard(deck, study.ids[0]);
+      if (!card) study.ids.shift();
+    }
+
+    var now = new Date();
+    $('study-card-wrap').hidden = !card;
+    $('study-done').hidden = !!card;
+    $('study-progress').textContent = card ? study.done + ' of ' + study.total + ' reviewed' : '';
+    if (!card) {
+      var text = study.total ? 'Done for now. ' + study.done + ' reviewed.' : 'Nothing is due right now.';
+      $('study-done-text').textContent = [text, nextDueLabel(deck, now)].filter(Boolean).join(' ');
+      return;
+    }
+
+    $('study-front').textContent = card.front;
+    // The answer is written into the page only after it is revealed, so it cannot be seen early.
+    $('study-back-text').textContent = study.revealed ? card.back : '';
+    $('study-answer').hidden = !study.revealed;
+    $('study-show').hidden = study.revealed;
+    $('study-grades').hidden = !study.revealed;
+    if (study.revealed) {
+      var pv = Flashcards.previews(card.fsrs, now);
+      $('study-grades').querySelectorAll('[data-rating]').forEach(function (b) {
+        b.querySelector('small').textContent = fmtInterval(pv[b.dataset.rating]);
+      });
+    }
+  }
+
+  function revealAnswer() {
+    if (!study || study.revealed || !study.ids.length) return;
+    study.revealed = true;
+    renderStudy(study.deckId);
+  }
+
+  // Records a rating with FSRS, saves the deck, and moves to the next card.
+  function gradeCard(ratingName) {
+    if (!study || !study.revealed) return;
+    var deck = Store.getDeck(study.deckId);
+    var card = deck && study.ids.length ? findCard(deck, study.ids[0]) : null;
+    if (!card) { renderStudy(study.deckId); return; }
+
+    card.fsrs = Flashcards.review(card.fsrs, ratingName, new Date());
+    deck.updatedAt = nowISO();
+    if (!Store.putDeck(deck)) {
+      setStatus($('study-status'), 'Could not save this rating: browser storage is full or blocked.', true);
+      return;
+    }
+    study.ids.shift();
+    study.done++;
+    study.revealed = false;
+    setStatus($('study-status'), '', false);
+    renderStudy(study.deckId);
+  }
+
+  // Space shows the answer; 1 to 4 rate it (Again, Hard, Good, Easy). Not while typing.
+  function onStudyKey(e) {
+    if (!study || $('view-study').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === ' ' && !study.revealed) {
+      e.preventDefault();
+      revealAnswer();
+    } else if (study.revealed && /^[1-4]$/.test(e.key)) {
+      gradeCard(Flashcards.RATINGS[Number(e.key) - 1]);
+    }
+  }
 
   function flashcardButton(sessionId) {
     var btn = $('flashcard-btn').content.firstElementChild.cloneNode(true);
@@ -141,6 +557,7 @@
       li.appendChild(flashcardButton(s.id));
       list.appendChild(li);
     });
+    renderDecks();
   }
 
   // Stick-to-bottom: follow new messages only if the reader is already at the
@@ -207,21 +624,41 @@
 
   function route() {
     var id = sessionIdFromHash();
-    var home = $('view-home');
-    var session = $('view-session');
+    var deck = deckRouteFromHash();
 
     if (id && !Store.getSession(id)) {
       location.hash = '#/'; // unknown id: fall back to home (fires hashchange again)
       return;
     }
-    home.hidden = !!id;
-    session.hidden = !id;
+    if (deck && !Store.getDeck(deck.id)) {
+      location.hash = '#/';
+      return;
+    }
+    if (!deck || !deck.study) study = null; // leaving study: the next visit starts a fresh queue
+
+    var show = {
+      'view-home': !id && !deck,
+      'view-session': !!id,
+      'view-deck': !!deck && !deck.study,
+      'view-study': !!deck && deck.study
+    };
+    Object.keys(show).forEach(function (v) { $(v).hidden = !show[v]; });
     $('session-head').hidden = !id;
+
     if (id) renderSession(id, true); // opening a session: start at the latest message
+    else if (deck && deck.study) renderStudy(deck.id);
+    else if (deck) renderDeck(deck.id);
     else renderHome();
 
     // Ready to type right away. Skipped on touch screens, where it would pop up the keyboard.
-    if (matchMedia('(hover: hover)').matches) $(id ? 'session-input' : 'home-input').focus({ preventScroll: true });
+    if (!matchMedia('(hover: hover)').matches) return;
+    if (deck && !deck.study) {
+      // A deck with no cards yet is new: name it first.
+      var d = Store.getDeck(deck.id);
+      if (d && !d.cards.length) { $('deck-name').focus(); $('deck-name').select(); }
+    } else if (!deck) {
+      $(id ? 'session-input' : 'home-input').focus({ preventScroll: true });
+    }
   }
 
   // ---------- Tutor turns ----------
@@ -434,6 +871,25 @@
     });
     $('copy-state').addEventListener('click', copyState);
     $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });
+
+    $('new-deck').addEventListener('click', newDeck);
+    $('deck-name').addEventListener('change', function (e) {
+      var id = currentDeckId();
+      if (id) renameDeck(id, e.target.value);
+    });
+    $('deck-delete').addEventListener('click', function () {
+      var id = currentDeckId();
+      if (id) onDeleteDeck(id);
+    });
+    $('card-form').addEventListener('submit', onAddCard);
+    $('card-list').addEventListener('click', onCardListClick);
+    $('card-list').addEventListener('submit', onCardEditSubmit);
+    $('study-show').addEventListener('click', revealAnswer);
+    $('study-grades').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rating]');
+      if (b) gradeCard(b.dataset.rating);
+    });
+    document.addEventListener('keydown', onStudyKey);
 
     Object.keys(DRAWER_OPENERS).forEach(function (id) {
       $(DRAWER_OPENERS[id]).addEventListener('click', function () { toggleDrawer(id); });
