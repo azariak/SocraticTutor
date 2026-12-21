@@ -219,6 +219,9 @@
     $('session-head').hidden = !id;
     if (id) renderSession(id, true); // opening a session: start at the latest message
     else renderHome();
+
+    // Ready to type right away. Skipped on touch screens, where it would pop up the keyboard.
+    if (matchMedia('(hover: hover)').matches) $(id ? 'session-input' : 'home-input').focus({ preventScroll: true });
   }
 
   // ---------- Tutor turns ----------
