@@ -436,6 +436,15 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 }
 .drawer-head h2 { margin: 0; font-size: 16px; }
 .drawer-body { padding: 16px; }
+.drawer-body > :first-child > .subhead,
+.drawer-body > .subhead:first-child { margin-top: 0; }
+
+/* Collapsible panel section (<details>): closed by default, the label toggles it. */
+.section > summary { cursor: pointer; list-style: none; }
+.section > summary::-webkit-details-marker { display: none; }
+.section > summary::before { content: "▸"; display: inline-block; width: 1em; }
+.section[open] > summary::before { content: "▾"; }
+.section[open] > summary { margin-bottom: 12px; }
 
 .field {
   display: flex;
@@ -502,7 +511,8 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 .about { font-size: 14px; flex: 1; display: flex; flex-direction: column; }
 .about-credit { margin-top: auto; } /* pinned to the bottom of the panel */
 .about p { margin: 0 0 12px; }
-.about h3 {
+/* Small uppercase section label inside side panels ("API settings", "Credit"). */
+.subhead {
   margin: 20px 0 6px;
   font-size: 12px;
   color: var(--muted);

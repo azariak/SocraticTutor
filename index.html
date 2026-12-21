@@ -117,42 +117,46 @@
     </div>
 
     <form id="settings-form" class="drawer-body" autocomplete="off">
-      <div class="field">
-        <label for="set-provider">Provider</label>
-        <select id="set-provider">
-          <option value="anthropic">Anthropic (Messages API)</option>
-          <option value="google">Google Gemini</option>
-          <option value="openai">OpenAI-compatible (Chat Completions)</option>
-        </select>
-      </div>
+      <details class="section">
+        <summary class="subhead">API settings</summary>
 
-      <div class="field">
-        <label for="set-model">Model</label>
-        <input id="set-model" type="text" spellcheck="false" placeholder="e.g. claude-sonnet-5-5">
-      </div>
+        <div class="field">
+          <label for="set-provider">Provider</label>
+          <select id="set-provider">
+            <option value="anthropic">Anthropic (Messages API)</option>
+            <option value="google">Google Gemini</option>
+            <option value="openai">OpenAI-compatible (Chat Completions)</option>
+          </select>
+        </div>
 
-      <div class="field">
-        <label for="set-baseurl">Base URL</label>
-        <input id="set-baseurl" type="url" spellcheck="false" placeholder="https://api.anthropic.com">
-        <p class="help">Filled in when you pick a provider. For OpenAI-compatible, use the URL before /chat/completions, e.g. http://localhost:11434/v1.</p>
-      </div>
+        <div class="field">
+          <label for="set-model">Model</label>
+          <input id="set-model" type="text" spellcheck="false" placeholder="e.g. claude-sonnet-5-5">
+        </div>
 
-      <div class="field">
-        <label for="set-apikey">API key</label>
-        <input id="set-apikey" type="password" autocomplete="off" spellcheck="false">
-        <label class="check"><input type="checkbox" id="set-show-key"> Show key</label>
-      </div>
+        <div class="field">
+          <label for="set-baseurl">Base URL</label>
+          <input id="set-baseurl" type="url" spellcheck="false" placeholder="https://api.anthropic.com">
+          <p class="help">Filled in when you pick a provider. For OpenAI-compatible, use the URL before /chat/completions, e.g. http://localhost:11434/v1.</p>
+        </div>
 
-      <div class="actions">
-        <button type="button" class="btn" id="test-conn">Test connection</button>
-        <p id="test-status" class="status" role="status"></p>
-      </div>
+        <div class="field">
+          <label for="set-apikey">API key</label>
+          <input id="set-apikey" type="password" autocomplete="off" spellcheck="false">
+          <label class="check"><input type="checkbox" id="set-show-key"> Show key</label>
+        </div>
 
-      <div class="note">
-        <p><strong>Your API key stays in this browser.</strong> It is saved in local storage and sent only to the Base URL above. Anyone using this browser profile can read it.</p>
-      </div>
+        <div class="actions">
+          <button type="button" class="btn" id="test-conn">Test connection</button>
+          <p id="test-status" class="status" role="status"></p>
+        </div>
 
-      <p id="settings-saved" class="status" role="status"></p>
+        <div class="note">
+          <p><strong>Your API key stays in this browser.</strong> It is saved in local storage and sent only to the Base URL above. Anyone using this browser profile can read it.</p>
+        </div>
+
+        <p id="settings-saved" class="status" role="status"></p>
+      </details>
     </form>
   </aside>
 
@@ -166,7 +170,7 @@
       <p>Socratic Tutor teaches any topic by asking questions instead of lecturing. It checks what you already know, tracks your progress on a skill map, and re-tests earlier skills as you go.</p>
       <p>It runs on the LLM of your choice (Anthropic, Google Gemini or any OpenAI-compatible API) using your own key. There is no server: your key and chats stay in this browser.</p>
       <div class="about-credit">
-        <h3>Credit</h3>
+        <h3 class="subhead">Credit</h3>
         <p>The teaching method is the
           <a href="https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md" target="_blank" rel="noopener">socratic-tutor</a>
           skill, © Jane Street Group, LLC, used under the MIT License (<a href="https://github.com/janestreet/agent_skills/blob/master/LICENSE.md" target="_blank" rel="noopener">license</a>).</p>
