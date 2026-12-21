@@ -240,7 +240,6 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.composer:focus-within { border-color: var(--muted); } /* quiet focus cue, no blue outline */
 .composer textarea {
   flex: 1;
   min-width: 0;
