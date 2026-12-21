@@ -453,8 +453,13 @@ main.wrap { max-width: 960px; }
 .card-front { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card-back { color: var(--muted); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .card-row-actions { display: flex; gap: 8px; margin-top: 6px; }
+.amend { margin-top: 16px; }
+#amend-panel { margin-top: 12px; }
+.amend-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.amend-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .card-edit .field textarea,
-.card-form .field textarea {
+.card-form .field textarea,
+#amend-panel .field textarea {
   font: inherit;
   font-size: 15px;
   padding: 8px 10px;

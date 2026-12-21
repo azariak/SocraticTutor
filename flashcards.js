@@ -57,6 +57,65 @@
     return cards;
   }
 
+  // ---------- Modifying a deck with AI ----------
+
+  var AMEND_SYSTEM = 'You edit a flashcard deck. Reply with only the JSON array of changes you are asked for.';
+
+  var AMEND_RULES = 'Reply with only a JSON array of changes and no other text. Each change is one of: ' +
+    '{"op": "update", "id": "<existing id>", "front": "...", "back": "..."} to change a card; ' +
+    '{"op": "delete", "id": "<existing id>"} to remove a card; ' +
+    '{"op": "add", "front": "...", "back": "..."} to add a card. ' +
+    'Only use ids that appear in the deck. Leave out cards the request does not affect. ' +
+    'Keep the text plain: no HTML tags and no Markdown.';
+
+  // The deck (ids, fronts, backs) and the user's instructions, as one request.
+  function buildAmendMessages(cards, instructions) {
+    var deck = cards.map(function (c) { return { id: c.id, front: c.front, back: c.back }; });
+    return [{
+      role: 'user',
+      content: 'Here is my flashcard deck as JSON:\n' + JSON.stringify(deck, null, 1) +
+        '\n\nChange it as follows: ' + String(instructions || '').trim() +
+        '\n\n' + AMEND_RULES
+    }];
+  }
+
+  // Turns the reply into a clean list of changes. Each update and delete must name a card that exists.
+  // An update with a missing side keeps that side's current text.
+  function parseOps(reply, cards) {
+    var text = String(reply || '');
+    var start = text.indexOf('[');
+    var end = text.lastIndexOf(']');
+    if (start < 0 || end < start) throw new Error('The reply had no list of changes. Try again.');
+
+    var list;
+    try {
+      list = JSON.parse(text.slice(start, end + 1));
+    } catch (err) {
+      throw new Error('The reply was not valid JSON. Try again.');
+    }
+    if (!Array.isArray(list)) throw new Error('The reply had no list of changes. Try again.');
+
+    var byId = {};
+    cards.forEach(function (c) { byId[c.id] = c; });
+    var ops = [];
+    list.forEach(function (item) {
+      if (!item || typeof item !== 'object' || ops.length >= MAX_CARDS * 5) return;
+      var card = byId[item.id];
+      if (item.op === 'add') {
+        var front = cleanText(item.front);
+        var back = cleanText(item.back);
+        if (front && back) ops.push({ op: 'add', front: front, back: back });
+      } else if (item.op === 'update' && card) {
+        var f = cleanText(item.front) || card.front;
+        var b = cleanText(item.back) || card.back;
+        ops.push({ op: 'update', id: card.id, front: f, back: b });
+      } else if (item.op === 'delete' && card) {
+        ops.push({ op: 'delete', id: card.id });
+      }
+    });
+    return ops;
+  }
+
   // ---------- FSRS ----------
 
   // Cards are stored as JSON, so FSRS's Date fields are kept as ISO strings
@@ -119,8 +178,11 @@
     SYSTEM: SYSTEM,
     RATINGS: RATINGS,
     cleanText: cleanText,
+    AMEND_SYSTEM: AMEND_SYSTEM,
     buildMessages: buildMessages,
     parseCards: parseCards,
+    buildAmendMessages: buildAmendMessages,
+    parseOps: parseOps,
     newCard: newCard,
     review: review,
     previews: previews,

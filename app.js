@@ -19,6 +19,8 @@
   var skillReady = null; // set in init()
   var showAllHistory = false;
   var HISTORY_PREVIEW = 3;
+  var showAllDecks = false;
+  var DECK_PREVIEW = 3;
 
   function $(id) {
     return document.getElementById(id);
@@ -182,10 +184,16 @@
 
   function renderDecks() {
     var list = $('deck-list');
-    var decks = Store.getDecks();
+    var all = Store.getDecks();
     var now = new Date();
     list.replaceChildren();
-    $('decks-empty').hidden = decks.length > 0;
+    $('decks-empty').hidden = all.length > 0;
+
+    // Only the latest few, with a toggle once there are more (same as Past topics).
+    var more = $('decks-more');
+    more.hidden = all.length <= DECK_PREVIEW;
+    more.textContent = showAllDecks ? 'Show fewer' : 'Show all ' + all.length;
+    var decks = showAllDecks ? all : all.slice(0, DECK_PREVIEW);
 
     decks.forEach(function (d) {
       var li = document.createElement('li');
@@ -213,6 +221,7 @@
   var editingCard = null;   // id of the card open for editing, if any
   var deleteArmedFor = null; // deck id whose "Delete deck" was clicked once; a second click deletes it
   var study = null;          // { deckId, ids: cards still to review, total, done, revealed }
+  var amend = null;          // { deckId, ops }: changes the AI proposed, waiting for Apply or Discard
 
   function currentDeckId() {
     var r = deckRouteFromHash();
@@ -357,10 +366,106 @@
     list.replaceChildren();
     deck.cards.forEach(function (card) { list.appendChild(cardItem(card)); });
 
+    renderAmend(id);
+
     if (editingCard) {
       var first = list.querySelector('form.card-edit textarea');
       if (first) first.focus();
     }
+  }
+
+  // ---------- Flashcards: modify with AI ----------
+
+  // Applies the changes to a copy of the cards. Edited cards keep their FSRS state, so their
+  // review history carries over; deleted cards are dropped; added cards start as new.
+  function applyChanges(cards, ops) {
+    var now = new Date();
+    var deleted = {};
+    var updated = {};
+    ops.forEach(function (op) {
+      if (op.op === 'delete') deleted[op.id] = true;
+      if (op.op === 'update') updated[op.id] = op;
+    });
+    var out = cards
+      .filter(function (c) { return !deleted[c.id]; })
+      .map(function (c) {
+        var u = updated[c.id];
+        return u ? Object.assign({}, c, { front: u.front, back: u.back }) : c;
+      });
+    ops.forEach(function (op) {
+      if (op.op === 'add') {
+        out.push({ id: Store.uid(), front: op.front, back: op.back, createdAt: now.toISOString(), fsrs: Flashcards.newCard(now) });
+      }
+    });
+    return out;
+  }
+
+  // One line per proposed change, for the preview.
+  function describeOp(op, cards) {
+    if (op.op === 'add') return 'Add · ' + op.front;
+    var old = findCard({ cards: cards }, op.id);
+    if (op.op === 'delete') return 'Delete · ' + (old ? old.front : '');
+    return 'Edit · ' + (old ? old.front : '') + ' → ' + op.front;
+  }
+
+  function renderAmend(id) {
+    var show = !!amend && amend.deckId === id;
+    $('amend-preview').hidden = !show;
+    if (!show) return;
+    var deck = Store.getDeck(id);
+    var list = $('amend-list');
+    list.replaceChildren();
+    amend.ops.forEach(function (op) {
+      var li = document.createElement('li');
+      li.textContent = describeOp(op, deck.cards);
+      list.appendChild(li);
+    });
+    var none = !amend.ops.length;
+    $('amend-none').hidden = !none;
+    $('amend-apply').hidden = none;
+  }
+
+  async function askAI(id) {
+    var deck = Store.getDeck(id);
+    var text = $('amend-instructions').value.trim();
+    var statusEl = $('amend-status');
+    if (!deck) return;
+    if (!text) {
+      setStatus(statusEl, 'Say what to change first.', true);
+      return;
+    }
+    amend = null;
+    renderAmend(id);
+    $('amend-send').disabled = true;
+    setStatus(statusEl, 'Asking the AI…', false);
+    try {
+      var reply = await LLM.callLLM(Flashcards.buildAmendMessages(deck.cards, text), Flashcards.AMEND_SYSTEM, Store.getSettings());
+      amend = { deckId: id, ops: Flashcards.parseOps(reply, deck.cards) };
+      setStatus(statusEl, '', false);
+      renderAmend(id);
+    } catch (err) {
+      setStatus(statusEl, (err && err.message) || 'The AI request failed.', true);
+    } finally {
+      $('amend-send').disabled = false;
+    }
+  }
+
+  function applyAmend() {
+    if (!amend) return;
+    var id = amend.deckId;
+    var count = amend.ops.length;
+    var ok = updateDeck(id, function (d) { d.cards = applyChanges(d.cards, amend.ops); });
+    if (!ok) return;
+    amend = null;
+    $('amend-instructions').value = '';
+    setStatus($('amend-status'), 'Applied ' + plural(count, 'change') + '.', false);
+    renderDeck(id);
+  }
+
+  function discardAmend(id) {
+    amend = null;
+    setStatus($('amend-status'), '', false);
+    renderAmend(id);
   }
 
   function onCardListClick(e) {
@@ -881,6 +986,21 @@
       var id = currentDeckId();
       if (id) onDeleteDeck(id);
     });
+    $('amend-toggle').addEventListener('click', function () {
+      var panel = $('amend-panel');
+      panel.hidden = !panel.hidden;
+      this.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) $('amend-instructions').focus();
+    });
+    $('amend-send').addEventListener('click', function () {
+      var id = currentDeckId();
+      if (id) askAI(id);
+    });
+    $('amend-apply').addEventListener('click', applyAmend);
+    $('amend-discard').addEventListener('click', function () {
+      var id = currentDeckId();
+      if (id) discardAmend(id);
+    });
     $('card-form').addEventListener('submit', onAddCard);
     $('card-list').addEventListener('click', onCardListClick);
     $('card-list').addEventListener('submit', onCardEditSubmit);
@@ -899,6 +1019,10 @@
     $('history-more').addEventListener('click', function () {
       showAllHistory = !showAllHistory;
       renderHome();
+    });
+    $('decks-more').addEventListener('click', function () {
+      showAllDecks = !showAllDecks;
+      renderDecks();
     });
 
     $('theme-toggle').addEventListener('click', function () {
