@@ -911,6 +911,21 @@
     return typeof global.SOCRATIC_SKILL_TEXT === 'string' ? global.SOCRATIC_SKILL_TEXT : '';
   }
 
+  // The About panel's feedback address: copy it to the clipboard.
+  function copyFeedbackEmail() {
+    var status = $('copy-status');
+    var email = $('feedback-email').textContent.trim();
+    if (!navigator.clipboard) {
+      setStatus(status, 'Clipboard is unavailable here. The address is ' + email + '.', true);
+      return;
+    }
+    navigator.clipboard.writeText(email).then(function () {
+      setStatus(status, 'Copied. Paste it into your email.', false);
+    }, function () {
+      setStatus(status, 'The browser blocked clipboard access. Copy the address by hand.', true);
+    });
+  }
+
   function init() {
     bindComposer($('home-form'), $('home-input'));
     bindComposer($('session-form'), $('session-input'));
@@ -1002,6 +1017,7 @@
       $('set-apikey').type = e.target.checked ? 'text' : 'password';
     });
     $('test-conn').addEventListener('click', testConnection);
+    $('copy-email').addEventListener('click', copyFeedbackEmail);
 
     skillReady = loadSkill();
     window.addEventListener('hashchange', route);
