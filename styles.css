@@ -155,7 +155,6 @@ body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
 /* Home: the text box sits at a fixed height near the middle of the screen, so
    showing more past topics only adds rows below it instead of moving it. */
 #view-home { padding-top: max(20px, 28vh); }
-#view-home .hint { text-align: center; }
 
 main { flex: 1; width: 100%; padding-bottom: 32px; }
 .view { padding-top: 20px; }
@@ -260,6 +259,8 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   font-size: 12px;
   color: var(--muted);
   margin: 6px 2px 0;
+  text-align: right; /* sits under the Send button */
+  opacity: 0.75;
 }
 
 .status {
