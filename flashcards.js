@@ -27,7 +27,7 @@
   // The chat so far, then the flashcard request as the last user turn.
   function buildMessages(sessionMessages) {
     return sessionMessages
-      .map(function (m) { return { role: m.role, content: m.content }; })
+      .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
       .concat({ role: 'user', content: PROMPT });
   }
 

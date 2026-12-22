@@ -5,6 +5,27 @@
 
   var MAX_TOKENS = 4096;
 
+  // A message may carry image: a PNG data URL (a drawing). Each provider gets it in its own format.
+  function splitImage(url) {
+    var m = /^data:([^;]+);base64,(.*)$/.exec(url);
+    return { mimeType: m[1], data: m[2] };
+  }
+
+  function anthropicMessage(m) {
+    if (!m.image) return { role: m.role, content: m.content };
+    var img = splitImage(m.image);
+    var parts = [{ type: 'image', source: { type: 'base64', media_type: img.mimeType, data: img.data } }];
+    if (m.content) parts.push({ type: 'text', text: m.content });
+    return { role: m.role, content: parts };
+  }
+
+  function openaiMessage(m) {
+    if (!m.image) return { role: m.role, content: m.content };
+    var parts = [{ type: 'image_url', image_url: { url: m.image } }];
+    if (m.content) parts.push({ type: 'text', text: m.content });
+    return { role: m.role, content: parts };
+  }
+
   var PROVIDERS = {
     anthropic: {
       baseUrl: 'https://api.anthropic.com',
@@ -17,7 +38,7 @@
             'anthropic-version': '2023-06-01',
             'anthropic-dangerous-direct-browser-access': 'true'
           },
-          body: { model: s.model, max_tokens: MAX_TOKENS, system: system, messages: messages }
+          body: { model: s.model, max_tokens: MAX_TOKENS, system: system, messages: messages.map(anthropicMessage) }
         };
       },
       text: function (d) {
@@ -36,7 +57,10 @@
             systemInstruction: { parts: [{ text: system }] },
             // Gemini calls the assistant "model" and wraps text in parts.
             contents: messages.map(function (m) {
-              return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
+              var parts = [];
+              if (m.image) parts.push({ inlineData: splitImage(m.image) });
+              if (m.content || !m.image) parts.push({ text: m.content });
+              return { role: m.role === 'assistant' ? 'model' : 'user', parts: parts };
             }),
             generationConfig: { maxOutputTokens: MAX_TOKENS }
           }
@@ -55,7 +79,7 @@
         return {
           url: s.baseUrl + '/chat/completions',
           headers: { authorization: 'Bearer ' + s.apiKey },
-          body: { model: s.model, messages: [{ role: 'system', content: system }].concat(messages) }
+          body: { model: s.model, messages: [{ role: 'system', content: system }].concat(messages.map(openaiMessage)) }
         };
       },
       text: function (d) {

@@ -31,7 +31,7 @@
     var rows = [['Conversation', 'Topic', 'Started', 'Message #', 'Role', 'Message', 'Time']];
     sessions.forEach(function (s, i) {
       s.messages.forEach(function (m, j) {
-        rows.push([i + 1, s.topic, s.createdAt || '', j + 1, m.role, m.content, m.at || '']);
+        rows.push([i + 1, s.topic, s.createdAt || '', j + 1, m.role, m.content || (m.image ? '[drawing]' : ''), m.at || '']);
       });
     });
     return rows;

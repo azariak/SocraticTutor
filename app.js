@@ -60,11 +60,19 @@
 
   // ---------- Rendering ----------
 
-  function messageNode(role, content) {
+  function messageNode(role, content, image) {
     var wrap = document.createElement('div');
     if (role === 'user') {
       wrap.className = 'msg user';
-      return Render.setText(wrap, content);
+      if (image) {
+        var img = document.createElement('img');
+        img.src = image;
+        img.alt = 'Your drawing';
+        img.className = 'msg-image';
+        wrap.appendChild(img);
+      }
+      if (content) wrap.appendChild(Render.setText(document.createElement('div'), content));
+      return wrap;
     }
     wrap.className = 'msg assistant';
     var who = document.createElement('div');
@@ -692,10 +700,10 @@
     var log = $('session-log');
     log.replaceChildren();
     sess.messages.forEach(function (m) {
-      log.appendChild(messageNode(m.role, m.content));
+      log.appendChild(messageNode(m.role, m.content, m.image));
     });
     if (busy) {
-      log.appendChild(messageNode('user', t.sending));
+      log.appendChild(messageNode('user', t.sending, t.sendingImage));
       log.appendChild(thinkingNode());
     }
 
@@ -780,10 +788,11 @@
     opts = opts || {};
     var clean = String(text || '').trim();
     var t = turn(id);
-    if (!clean || t.status === 'sending' || !Store.getSession(id)) return;
+    if ((!clean && !opts.image) || t.status === 'sending' || !Store.getSession(id)) return;
 
     t.status = 'sending';
     t.sending = clean;
+    t.sendingImage = opts.image || '';
     t.error = '';
     renderIfCurrent(id, true); // the user just sent: always show their message
 
@@ -792,13 +801,13 @@
       if (!system) throw new Error('The tutoring skill did not load. Check that skill/SKILL.md sits next to index.html.');
       var sess = Store.getSession(id);
       var history = sess.messages
-        .map(function (m) { return { role: m.role, content: m.content }; })
-        .concat({ role: 'user', content: clean });
+        .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
+        .concat({ role: 'user', content: clean, image: opts.image });
 
       var reply = await LLM.callLLM(history, system, Store.getSettings());
       var at = nowISO();
       sess = Store.getSession(id) || sess;
-      sess.messages.push({ role: 'user', content: clean, at: at }, { role: 'assistant', content: reply, at: at });
+      sess.messages.push({ role: 'user', content: clean, image: opts.image, at: at }, { role: 'assistant', content: reply, at: at });
       if (opts.saveState) sess.savedState = { text: reply, at: at };
       sess.updatedAt = at;
       if (!Store.putSession(sess)) {
@@ -808,11 +817,29 @@
     } catch (err) {
       t.status = 'error';
       t.error = (err && err.message) || 'Something went wrong.';
-      if (!opts.saveState) t.retry = clean; // give the text back to retry
+      if (!opts.saveState && !opts.image) t.retry = clean; // give the text back to retry (a drawing is not kept)
     } finally {
       t.sending = '';
+      t.sendingImage = '';
       renderIfCurrent(id);
     }
+  }
+
+  // The drawing waiting above the box, sent with the next Send.
+  var pendingImage = '';
+
+  function renderAttach() {
+    document.querySelectorAll('.attach').forEach(function (box) {
+      box.hidden = !pendingImage;
+      box.querySelector('img').src = pendingImage;
+    });
+  }
+
+  function takePendingImage() {
+    var image = pendingImage;
+    pendingImage = '';
+    renderAttach();
+    return image;
   }
 
   function copyState() {
@@ -835,12 +862,12 @@
     return m ? m[1].replace(/[*#`]/g, '').trim() : 'Resumed session';
   }
 
-  function startSession(text) {
+  function startSession(text, image) {
     var resume = /^resume from:/i.test(text);
     var t = nowISO();
     var sess = {
       id: Store.uid(),
-      topic: resume ? topicFromResume(text) : text.replace(/\s+/g, ' ').slice(0, 70),
+      topic: resume ? topicFromResume(text) : (text.replace(/\s+/g, ' ').slice(0, 70) || 'Drawing'),
       createdAt: t,
       updatedAt: t,
       messages: [],
@@ -853,7 +880,7 @@
     $('home-input').value = '';
     autosize($('home-input'));
     location.hash = '#/s/' + sess.id; // route() renders the session
-    sendTurn(sess.id, text);
+    sendTurn(sess.id, text, { image: image });
   }
 
   // ---------- Settings drawer ----------
@@ -1059,7 +1086,7 @@
     $('home-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var text = $('home-input').value.trim();
-      if (text) startSession(text);
+      if (text || pendingImage) startSession(text, takePendingImage());
     });
 
     $('session-form').addEventListener('submit', function (e) {
@@ -1067,15 +1094,43 @@
       var id = sessionIdFromHash();
       var input = $('session-input');
       var text = input.value;
-      if (!id || !text.trim() || turn(id).status === 'sending') return;
+      if (!id || (!text.trim() && !pendingImage) || turn(id).status === 'sending') return;
       input.value = '';
       autosize(input);
-      sendTurn(id, text);
+      sendTurn(id, text, { image: takePendingImage() });
     });
 
     $('save-state').addEventListener('click', function () {
       var id = sessionIdFromHash();
       if (id) sendTurn(id, 'save state', { saveState: true });
+    });
+
+    // Draw: the board modal. "Add to chat" puts the drawing above the box; Send sends it with any text.
+    document.querySelectorAll('.draw-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var status = $('board-status');
+        setStatus(status, '', false);
+        Board.open($('board'), $('board-canvas')).catch(function (err) {
+          setStatus(status, (err && err.message) || 'The whiteboard did not load.', true);
+        });
+      });
+    });
+    $('board-cancel').addEventListener('click', function () { $('board').close(); });
+    $('board-add').addEventListener('click', function () {
+      var status = $('board-status');
+      Board.toDataURL().then(function (image) {
+        if (!image) return setStatus(status, 'Draw something first.', true);
+        pendingImage = image;
+        Board.clear();
+        $('board').close();
+        renderAttach();
+        (sessionIdFromHash() ? $('session-input') : $('home-input')).focus();
+      }, function () {
+        setStatus(status, 'Could not export the drawing. Try again.', true);
+      });
+    });
+    document.querySelectorAll('.attach button').forEach(function (btn) {
+      btn.addEventListener('click', function () { pendingImage = ''; renderAttach(); });
     });
     $('copy-state').addEventListener('click', copyState);
     $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });

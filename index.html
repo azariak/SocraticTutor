@@ -65,9 +65,11 @@
       <h1 id="home-heading" class="sr-only">Start a tutoring session</h1>
 
       <div class="chat">
+        <div class="attach" hidden><img alt="Your drawing"><button type="button" class="btn quiet">Remove</button></div>
         <form class="composer" id="home-form">
           <label for="home-input" class="sr-only">Topic or question</label>
           <textarea id="home-input" rows="1" placeholder="e.g. Teach me how Git rebase works"></textarea>
+          <button type="button" class="btn quiet draw-btn">Draw</button>
           <button type="submit" class="btn primary">Send</button>
         </form>
         <p class="hint">Shift+Enter adds a new line</p>
@@ -114,9 +116,11 @@
         <div class="chat-log" id="session-log" role="log" aria-live="polite"></div>
 
         <div class="dock">
+          <div class="attach" hidden><img alt="Your drawing"><button type="button" class="btn quiet">Remove</button></div>
           <form class="composer" id="session-form">
             <label for="session-input" class="sr-only">Your answer or question</label>
             <textarea id="session-input" rows="1" placeholder="Answer, ask, or type 'show progress'"></textarea>
+            <button type="button" class="btn quiet draw-btn">Draw</button>
             <button type="submit" class="btn primary" id="session-send">Send</button>
           </form>
           <p class="hint">Shift+Enter adds a new line</p>
@@ -375,6 +379,17 @@
     </p>
   </footer>
 
+  <!-- Whiteboard modal opened by a Draw button (board.js) -->
+  <dialog id="board" class="board" aria-label="Draw">
+    <div id="board-canvas" class="board-canvas"></div>
+    <p class="status" id="board-status"></p>
+    <div class="board-actions">
+      <span class="hint board-note">Your whiteboard state will be saved.</span>
+      <button type="button" class="btn quiet" id="board-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="board-add">Add to chat</button>
+    </div>
+  </dialog>
+
   <!-- Small confirm bubble, shown next to the icon that asked (askConfirm() in app.js) -->
   <div id="confirm-pop" class="confirm-pop" popover role="dialog" aria-label="Confirm">
     <p id="confirm-text"></p>
@@ -424,6 +439,7 @@
   <script src="vendor/ts-fsrs.umd.js"></script>
   <script src="flashcards.js"></script>
   <script src="export.js"></script>
+  <script src="board.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

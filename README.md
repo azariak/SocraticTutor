@@ -12,7 +12,7 @@ TODO:
 - Reminders to study decks
 - Fix and make deletions consistent throughout the site
 - Append self-aware system prompt
-- Add modalities (whiteboard, voice mode, voice input/output)
+- Add modalities (voice mode, voice input/output)
 - Lessons + Lesson store
 - Modify LLM in API settings
 - Search
@@ -48,6 +48,7 @@ Your key and chats are stored only in this browser. There is no server.
 - **Modify with AI:** describe changes to a deck, preview them, then apply. Edited and untouched cards keep their review history.
 - **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.
 - **Math:** LaTeX in chats and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
+- **Drawing input:** the Draw button opens a whiteboard (Excalidraw); add the drawing above the box, add text, then send.
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
 - **Light and dark themes:** follow the OS, with a manual toggle.
 - **Privacy:** no server; keys and chats stay in this browser's local storage.
