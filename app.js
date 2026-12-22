@@ -1136,6 +1136,15 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') Object.keys(DRAWER_OPENERS).forEach(closeDrawer);
     });
+    // A click outside an open sidebar closes it. Its opener button is left alone, since that button toggles it.
+    // Uses setDrawer, not closeDrawer, so the click does not move focus to the opener button.
+    document.addEventListener('pointerdown', function (e) {
+      Object.keys(DRAWER_OPENERS).forEach(function (id) {
+        if (!$(id).classList.contains('open')) return;
+        if ($(id).contains(e.target) || $(DRAWER_OPENERS[id]).contains(e.target)) return;
+        setDrawer(id, false);
+      });
+    });
 
     $('fc-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
     $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
