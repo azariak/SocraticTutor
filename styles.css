@@ -481,7 +481,9 @@ main.wrap { max-width: 960px; }
 .deck-name:hover { border-color: var(--line); }
 .deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
-.btn.quiet.danger { color: var(--danger); }
+/* A bordered button like the others, in red; the hover is red too. */
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); }
 
 /* Small confirm bubble, placed next to the icon that asked for it */
 .confirm-pop {
@@ -532,7 +534,6 @@ main.wrap { max-width: 960px; }
 .card-input:hover { border-color: var(--line); }
 .card-input:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .card-row-actions { display: flex; gap: 8px; margin-top: 6px; }
-.amend { margin-top: 16px; }
 #amend-panel { margin-top: 12px; }
 .amend-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .amend-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }

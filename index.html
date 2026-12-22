@@ -163,12 +163,13 @@
 
         <div class="deck-actions">
           <a class="btn primary" id="deck-study" href="#/" hidden>Study</a>
-          <button type="button" class="btn quiet danger" id="deck-delete">Delete deck</button>
+          <button type="button" class="btn" id="amend-toggle" aria-expanded="false" aria-controls="amend-panel">Modify with AI</button>
+          <button type="button" class="btn danger" id="deck-delete">Delete deck</button>
         </div>
         <p id="deck-status" class="status" role="status"></p>
 
+        <!-- Modify with AI: opened by its button in the row above -->
         <div class="amend">
-          <button type="button" class="btn" id="amend-toggle" aria-expanded="false" aria-controls="amend-panel">Modify with AI</button>
           <div id="amend-panel" hidden>
             <div class="field">
               <label for="amend-instructions">What should change?</label>
