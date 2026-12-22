@@ -14,6 +14,8 @@
   var loading = null;
   var api = null; // Excalidraw's imperative API, handed over by the excalidrawAPI prop
   var saveTimer = null;
+  var THEME_KEY = 'socratic-tutor.board.theme'; // set only once the board's own theme switch is used
+  var appliedTheme = null; // the theme the board is showing
 
   // The scene is kept in this browser, so the board is the same after closing it or reloading.
   function readScene() {
@@ -32,6 +34,11 @@
 
   // Excalidraw reports every change; wait briefly so fast drawing does not write on each frame.
   function onChange(elements, appState, files) {
+    // A theme other than the one the board was opened with means the board's own menu changed it.
+    if (appState.theme && appState.theme !== appliedTheme) {
+      appliedTheme = appState.theme;
+      try { localStorage.setItem(THEME_KEY, appliedTheme); } catch (e) {}
+    }
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { writeScene(elements, appState, files); }, 300);
   }
@@ -59,15 +66,33 @@
     return loading;
   }
 
+  // The site's current light/dark mode, which index.html and the theme toggle keep on <html>.
+  function siteTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  // The board's mode: the one picked in the board's own menu if it was ever used, otherwise the site's.
+  function boardTheme() {
+    var t = null;
+    try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+    return t === 'light' || t === 'dark' ? t : siteTheme();
+  }
+
   // Shows the board modal and mounts the board the first time.
   async function open(dialog, container) {
     dialog.showModal();
-    if (api) return;
+    appliedTheme = boardTheme();
+    if (api) {
+      api.updateScene({ appState: { theme: appliedTheme } });
+      return;
+    }
     await load();
+    var scene = readScene();
+    scene.appState = Object.assign({}, scene.appState, { theme: appliedTheme });
     global.ReactDOM.createRoot(container).render(
       global.React.createElement(global.ExcalidrawLib.Excalidraw, {
         excalidrawAPI: function (a) { api = a; },
-        initialData: readScene(),
+        initialData: scene,
         onChange: onChange
       })
     );

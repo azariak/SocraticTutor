@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "ClaudeInChromeDomain(localhost:8831)",
+      "ClaudeInChromeDomain(localhost:8832)",
+      "ClaudeInChromeDomain(localhost:8833)",
+      "ClaudeInChromeDomain(localhost:8834)",
+      "ClaudeInChromeDomain(localhost:8835)"
+    ]
+  }
+}
