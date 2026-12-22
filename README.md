@@ -10,7 +10,6 @@ TODO:
 - More flaschard settings
 - Improve map, modify change and save states
 - Reminders to study decks
-- Fix and make deletions consistent throughout the site
 - Append self-aware system prompt
 - Add modalities (voice mode, voice input/output)
 - Lessons + Lesson store
@@ -22,7 +21,6 @@ TODO:
 - Fix Latex rendering in flashcard editor
 - Imrpove autoscroll
 - Rewrite all AI generated text
-- Update preview image
 - Reconfigure whiteboard darl/light mode, pther settings
 - Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
 - Set up analyitcs events better here and on my portfolio site

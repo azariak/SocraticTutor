@@ -481,9 +481,8 @@ main.wrap { max-width: 960px; }
 .deck-name:hover { border-color: var(--line); }
 .deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
-/* A bordered button like the others, in red; the hover is red too. */
-.btn.danger { color: var(--danger); }
-.btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); }
+/* A bordered button like the others; it turns red only on hover. */
+.btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
 /* Small confirm bubble, placed next to the icon that asked for it */
 .confirm-pop {
