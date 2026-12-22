@@ -1,7 +1,7 @@
 # Socratic Tutor
 
 TODO:
-- Flashcard settings
+- Flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database)
 - Test modify with AI, spaced reptition etc...
 - Undo deck and past topic deletions
@@ -16,6 +16,7 @@ TODO:
 - Lessons + Lesson store
 - Modify LLM in API settings
 - Search
+- Import in settings, better export
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -50,3 +51,4 @@ Your key and chats are stored only in this browser. There is no server.
 - **Light and dark themes:** follow the OS, with a manual toggle.
 - **Privacy:** no server; keys and chats stay in this browser's local storage.
 - **Feedback:** copy the feedback email from the About panel.
+- **Export:** download a spreadsheet of conversations, decks, and info from Settings.
