@@ -24,6 +24,9 @@ TODO:
 - Rewrite all AI generated text
 - Update preview image
 - Reconfigure whiteboard darl/light mode, pther settings
+- Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
+- Set up analyitcs events better here and on my portfolio site
+- Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
