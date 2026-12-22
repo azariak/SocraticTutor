@@ -84,11 +84,15 @@
     appliedTheme = boardTheme();
     if (api) {
       api.updateScene({ appState: { theme: appliedTheme } });
+      api.setActiveTool({ type: 'freedraw' }); // every open starts with the pen
       return;
     }
     await load();
     var scene = readScene();
-    scene.appState = Object.assign({}, scene.appState, { theme: appliedTheme });
+    scene.appState = Object.assign({}, scene.appState, {
+      theme: appliedTheme,
+      activeTool: { type: 'freedraw', customType: null, lastActiveTool: null, locked: false }
+    });
     global.ReactDOM.createRoot(container).render(
       global.React.createElement(global.ExcalidrawLib.Excalidraw, {
         excalidrawAPI: function (a) { api = a; },
@@ -102,9 +106,11 @@
   function toDataURL() {
     var elements = api ? api.getSceneElements().filter(function (el) { return !el.isDeleted; }) : [];
     if (!elements.length) return Promise.resolve('');
+    var appState = api.getAppState();
     return global.ExcalidrawLib.exportToBlob({
       elements: elements,
-      appState: api.getAppState(),
+      // The image looks the way the board does: dark board, dark image.
+      appState: Object.assign({}, appState, { exportWithDarkMode: appState.theme === 'dark' }),
       files: api.getFiles(),
       mimeType: 'image/png'
     }).then(function (blob) {

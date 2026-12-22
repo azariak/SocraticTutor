@@ -19,7 +19,6 @@ TODO:
 - Move conversation responses to top?
 - Fix Latex rendering in flashcard editor
 - Rewrite all AI generated text
-- Reconfigure whiteboard darl/light mode, pther settings
 - Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
 - Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 - Privacy policy
