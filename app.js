@@ -704,7 +704,8 @@
     });
     if (busy) {
       log.appendChild(messageNode('user', t.sending, t.sendingImage));
-      log.appendChild(thinkingNode());
+      // The reply shows as it streams in; the dots show until the first piece arrives.
+      log.appendChild(t.partial ? messageNode('assistant', t.partial) : thinkingNode());
     }
 
     var banner = $('session-error');
@@ -804,7 +805,10 @@
         .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
         .concat({ role: 'user', content: clean, image: opts.image });
 
-      var reply = await LLM.callLLM(history, system, Store.getSettings());
+      var reply = await LLM.callLLM(history, system, Store.getSettings(), function (text) {
+        t.partial = text;
+        renderIfCurrent(id);
+      });
       var at = nowISO();
       sess = Store.getSession(id) || sess;
       sess.messages.push({ role: 'user', content: clean, image: opts.image, at: at }, { role: 'assistant', content: reply, at: at });
@@ -821,6 +825,7 @@
     } finally {
       t.sending = '';
       t.sendingImage = '';
+      t.partial = '';
       renderIfCurrent(id);
     }
   }
@@ -1080,6 +1085,7 @@
   }
 
   function init() {
+    Examples.seed(); // first visit only: an example chat and deck
     bindComposer($('home-form'), $('home-input'));
     bindComposer($('session-form'), $('session-input'));
 

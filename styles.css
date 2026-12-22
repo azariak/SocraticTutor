@@ -370,13 +370,14 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 /* Past topics and Flashcards sit side by side on wide screens, stacked on phones. */
 .home-lists { display: grid; gap: 0 40px; }
 @media (min-width: 760px) {
-  .home-lists { grid-template-columns: 1fr 1fr; align-items: start; }
+  .home-lists { grid-template-columns: 1fr 1fr; } /* rows stretch: both sections are the same height */
 }
 /* Heading row: the label on the left, an optional action (New deck) on the right. */
 .history-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  min-height: 36px; /* same height with or without the New deck button, so headings line up */
   margin-bottom: 4px;
 }
 .history-head h2 {

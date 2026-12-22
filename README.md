@@ -18,6 +18,8 @@ TODO:
 - Search
 - Import in settings, better export
 - MD and LateX and maybe HTML in flashcards
+- Move conversation responses to top?
+- Fix Latex rendering in flashcard editor
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -48,7 +50,9 @@ Your key and chats are stored only in this browser. There is no server.
 - **Modify with AI:** describe changes to a deck, preview them, then apply. Edited and untouched cards keep their review history.
 - **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.
 - **Math:** LaTeX in chats and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
-- **Drawing input:** the Draw button opens a whiteboard (Excalidraw); add the drawing above the box, add text, then send.
+- **Drawing input:** the Draw button (home and chat) opens a resizable whiteboard (Excalidraw); "Add to chat" places the drawing above the box, so you can add text, then send. The board keeps its drawing in this browser, and clicking outside it closes it.
+- **Streaming replies:** the tutor's answer appears as it is generated, for all three providers.
+- **Examples:** when there are no chats or decks, an example chat and flashcard deck are added. Delete them like any other item.
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
 - **Light and dark themes:** follow the OS, with a manual toggle.
 - **Privacy:** no server; keys and chats stay in this browser's local storage.

@@ -1,5 +1,6 @@
-/* llm.js: one function, callLLM(messages, system), for three provider formats.
-   Each provider says how to build the HTTP request and where the reply text is. */
+/* llm.js: one function, callLLM(messages, system, settings, onText), for three provider formats.
+   Every call streams: onText(textSoFar) runs as each piece of the reply arrives, and the full reply is returned.
+   Each provider says how to build the HTTP request and which piece of text each streamed event carries. */
 (function (global) {
   'use strict';
 
@@ -38,11 +39,12 @@
             'anthropic-version': '2023-06-01',
             'anthropic-dangerous-direct-browser-access': 'true'
           },
-          body: { model: s.model, max_tokens: MAX_TOKENS, system: system, messages: messages.map(anthropicMessage) }
+          body: { model: s.model, max_tokens: MAX_TOKENS, system: system, messages: messages.map(anthropicMessage), stream: true }
         };
       },
-      text: function (d) {
-        return (d.content || []).map(function (b) { return b.text || ''; }).join('');
+      // Text arrives in content_block_delta events.
+      delta: function (d) {
+        return (d.type === 'content_block_delta' && d.delta && d.delta.text) || '';
       }
     },
 
@@ -51,7 +53,7 @@
       defaultModel: 'gemini-2.5-flash',
       request: function (s, system, messages) {
         return {
-          url: s.baseUrl + '/models/' + encodeURIComponent(s.model) + ':generateContent',
+          url: s.baseUrl + '/models/' + encodeURIComponent(s.model) + ':streamGenerateContent?alt=sse',
           headers: { 'x-goog-api-key': s.apiKey },
           body: {
             systemInstruction: { parts: [{ text: system }] },
@@ -66,7 +68,7 @@
           }
         };
       },
-      text: function (d) {
+      delta: function (d) {
         var c = d.candidates && d.candidates[0];
         return ((c && c.content && c.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
       }
@@ -79,11 +81,11 @@
         return {
           url: s.baseUrl + '/chat/completions',
           headers: { authorization: 'Bearer ' + s.apiKey },
-          body: { model: s.model, messages: [{ role: 'system', content: system }].concat(messages.map(openaiMessage)) }
+          body: { model: s.model, messages: [{ role: 'system', content: system }].concat(messages.map(openaiMessage)), stream: true }
         };
       },
-      text: function (d) {
-        var c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+      delta: function (d) {
+        var c = d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content;
         return typeof c === 'string' ? c : '';
       }
     }
@@ -97,7 +99,37 @@
     429: 'Rate limit or quota reached. Wait, or check billing.'
   };
 
-  async function callLLM(messages, system, settings) {
+  // Reads server-sent events ("data: {json}" lines). delta() picks the text out of each event.
+  async function readStream(body, delta, onText) {
+    var reader = body.getReader();
+    var decoder = new TextDecoder();
+    var pending = '';
+    var text = '';
+
+    function line(raw) {
+      if (raw.indexOf('data:') !== 0) return;
+      var payload = raw.slice(5).trim();
+      if (!payload || payload === '[DONE]') return;
+      var piece = '';
+      try { piece = delta(JSON.parse(payload)); } catch (err) { return; } // skip a malformed event
+      if (!piece) return;
+      text += piece;
+      if (onText) onText(text);
+    }
+
+    for (;;) {
+      var chunk = await reader.read();
+      if (chunk.done) break;
+      pending += decoder.decode(chunk.value, { stream: true });
+      var lines = pending.split('\n');
+      pending = lines.pop();
+      lines.forEach(line);
+    }
+    line(pending);
+    return text;
+  }
+
+  async function callLLM(messages, system, settings, onText) {
     var s = Object.assign({}, settings || global.Store.getSettings());
     s.baseUrl = String(s.baseUrl || '').trim().replace(/\/+$/, '');
     var p = PROVIDERS[s.provider];
@@ -118,13 +150,13 @@
       throw new Error('Network error reaching ' + req.url + '. Check the Base URL; the provider may block browser (CORS) requests.');
     }
 
-    var data = await res.json().catch(function () { return {}; });
     if (!res.ok) {
+      var data = await res.json().catch(function () { return {}; });
       var detail = data.error && (data.error.message || data.error);
       var hint = HTTP_HINTS[res.status] || (res.status >= 500 ? 'Provider server error. Try again.' : '');
       throw new Error('HTTP ' + res.status + '. ' + hint + (detail ? ' Provider said: ' + detail : ''));
     }
-    var reply = p.text(data);
+    var reply = await readStream(res.body, p.delta, onText);
     if (!reply) throw new Error('The provider returned an empty reply. Try again.');
     return reply;
   }
