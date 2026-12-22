@@ -1,14 +1,21 @@
 # Socratic Tutor
 
 TODO:
-- Flashcards
+- Flashcard settings
 - Login (subscription, free tier, database)
 - Test modify with AI, spaced reptition etc...
-- Undo deck deletions
+- Undo deck and past topic deletions
 - Use Jev to verify stuff?
 - Live deployment + free tier
 - More flaschard settings
-- Modify change and save states
+- Improve map, modify change and save states
+- Reminders to study decks
+- Fix and make deletions consistent throughout the site
+- Append self-aware system prompt
+- Add modalities (whiteboard, voice mode, voice input/output)
+- Lessons + Lesson store
+- Modify LLM in API settings
+- Search
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -25,3 +32,21 @@ Supported: Anthropic, Google Gemini, and OpenAI-compatible APIs (including Ollam
 `http://localhost:11434/v1`). Some OpenAI-compatible APIs block browser requests.
 
 Your key and chats are stored only in this browser. There is no server.
+
+## Features
+
+- **Socratic tutoring:** the LLM teaches by asking questions, not lecturing.
+- **Skill map:** tracks progress per subskill, shown in each chat.
+- **Past topics:** saved chats you can reopen; the latest few show, with "Show all".
+- **Skill map icon:** opens a topic's map; its percentage shows beneath the icon.
+- **Save and resume state:** copy a saved state to resume a topic in a new chat.
+- **Delete topics:** trash icon with a confirm popover; decks made from a topic are kept.
+- **Flashcards from chats:** the LLM turns a conversation into a deck of cards.
+- **Decks:** create from scratch, rename, add cards, edit card text in place, delete cards.
+- **Modify with AI:** describe changes to a deck, preview them, then apply. Edited and untouched cards keep their review history.
+- **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.
+- **Math:** LaTeX in chats and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
+- **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
+- **Light and dark themes:** follow the OS, with a manual toggle.
+- **Privacy:** no server; keys and chats stay in this browser's local storage.
+- **Feedback:** copy the feedback email from the About panel.
