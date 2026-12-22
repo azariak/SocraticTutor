@@ -527,7 +527,7 @@
     $('study-show').hidden = study.revealed;
     $('study-grades').hidden = !study.revealed;
     if (study.revealed) {
-      var pv = Flashcards.previews(card.fsrs, now);
+      var pv = Flashcards.previews(card.fsrs, now, fcSettings());
       $('study-grades').querySelectorAll('[data-rating]').forEach(function (b) {
         b.querySelector('small').textContent = fmtInterval(pv[b.dataset.rating]);
       });
@@ -547,7 +547,7 @@
     var card = deck && study.ids.length ? findCard(deck, study.ids[0]) : null;
     if (!card) { renderStudy(study.deckId); return; }
 
-    card.fsrs = Flashcards.review(card.fsrs, ratingName, new Date());
+    card.fsrs = Flashcards.review(card.fsrs, ratingName, new Date(), fcSettings());
     deck.updatedAt = nowISO();
     if (!Store.putDeck(deck)) {
       setStatus($('study-status'), 'Could not save this rating: browser storage is full or blocked.', true);
@@ -893,6 +893,67 @@
     persistSettings();
   }
 
+  // ---------- Settings: flashcards ----------
+
+  // The settings in use: the saved ones, or the defaults if none are saved or they no longer check out.
+  function fcSettings() {
+    try {
+      return Flashcards.resolveSettings(Store.getFlashcardSettings());
+    } catch (err) {
+      return Flashcards.resolveSettings({});
+    }
+  }
+
+  // Says plainly whether the settings are the defaults, and enables Reset only when they are not.
+  function showDefaultNote(s) {
+    var defaults = Flashcards.DEFAULTS;
+    var isDefault = Object.keys(defaults).every(function (k) { return s[k] === defaults[k]; });
+    $('fc-default-note').textContent = isDefault
+      ? 'You are using the default settings.'
+      : 'You are using custom settings. Reset to defaults to go back.';
+    $('fc-reset').disabled = isDefault;
+  }
+
+  function fillFlashcardForm() {
+    var s = fcSettings();
+    $('fc-retention').value = s.desiredRetention;
+    $('fc-learning').value = s.learningSteps;
+    $('fc-relearning').value = s.relearningSteps;
+    $('fc-max-interval').value = s.maximumInterval;
+    $('fc-fuzz').checked = s.fuzz;
+    $('fc-short-term').checked = s.shortTerm;
+    setStatus($('fc-status'), '', false);
+    showDefaultNote(s);
+  }
+
+  // Runs on each change. Invalid values are refused with a message, and the last valid settings stay saved.
+  function persistFlashcardSettings() {
+    var status = $('fc-status');
+    var s;
+    try {
+      s = Flashcards.resolveSettings({
+        desiredRetention: $('fc-retention').value,
+        learningSteps: $('fc-learning').value,
+        relearningSteps: $('fc-relearning').value,
+        maximumInterval: $('fc-max-interval').value,
+        fuzz: $('fc-fuzz').checked,
+        shortTerm: $('fc-short-term').checked
+      });
+    } catch (err) {
+      setStatus(status, err.message, true);
+      return;
+    }
+    var ok = Store.saveFlashcardSettings(s);
+    setStatus(status, ok ? 'Saved. New reviews use these settings.' : 'Could not save: browser storage is blocked or full.', !ok);
+    showDefaultNote(s);
+  }
+
+  function resetFlashcardSettings() {
+    Store.saveFlashcardSettings({});
+    fillFlashcardForm();
+    setStatus($('fc-status'), 'Reset to the default settings.', false);
+  }
+
   // Right-hand sidebars (Settings, About). One is open at a time.
   var DRAWER_OPENERS = { settings: 'settings-open', about: 'about-open' };
 
@@ -906,7 +967,10 @@
 
   function openDrawer(id) {
     Object.keys(DRAWER_OPENERS).forEach(function (k) { if (k !== id) setDrawer(k, false); });
-    if (id === 'settings') fillSettingsForm();
+    if (id === 'settings') {
+      fillSettingsForm();
+      fillFlashcardForm();
+    }
     setDrawer(id, true);
     $(id).querySelector('[data-close]').focus();
   }
@@ -1053,6 +1117,10 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') Object.keys(DRAWER_OPENERS).forEach(closeDrawer);
     });
+
+    $('fc-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
+    $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
+    $('fc-reset').addEventListener('click', resetFlashcardSettings);
 
     $('set-provider').addEventListener('change', onProviderChange);
     $('settings-form').addEventListener('input', persistSettings);

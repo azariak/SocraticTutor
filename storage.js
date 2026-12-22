@@ -5,6 +5,7 @@
   var SETTINGS_KEY = 'socratic-tutor.settings.v1';
   var SESSIONS_KEY = 'socratic-tutor.sessions.v1';
   var FLASHCARDS_KEY = 'socratic-tutor.flashcards.v1'; // flashcard decks, each with its cards and FSRS state
+  var FLASHCARD_SETTINGS_KEY = 'socratic-tutor.flashcard-settings.v1'; // FSRS settings; empty means all defaults
 
   var DEFAULT_SETTINGS = {
     provider: 'anthropic',
@@ -47,6 +48,14 @@
     },
     saveSettings: function (s) {
       return write(SETTINGS_KEY, s);
+    },
+    // Raw saved flashcard settings ({} if none). Flashcards.resolveSettings() checks and fills in defaults.
+    getFlashcardSettings: function () {
+      var s = read(FLASHCARD_SETTINGS_KEY, {});
+      return s && typeof s === 'object' ? s : {};
+    },
+    saveFlashcardSettings: function (s) {
+      return write(FLASHCARD_SETTINGS_KEY, s);
     },
     // Most recently updated first.
     getSessions: function () {

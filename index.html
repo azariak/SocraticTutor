@@ -274,6 +274,53 @@
         <p id="settings-saved" class="status" role="status"></p>
       </details>
     </form>
+
+    <form id="fc-settings-form" class="drawer-body" autocomplete="off">
+      <details class="section">
+        <summary class="subhead">Flashcard settings</summary>
+
+        <p class="note" id="fc-default-note"></p>
+
+        <div class="field">
+          <label for="fc-retention">Desired retention (%)</label>
+          <input id="fc-retention" type="number" min="70" max="99" step="1">
+          <p class="help">Default: 90. How likely you are to remember a card when it comes due. Lower means fewer reviews; higher means more.</p>
+        </div>
+
+        <div class="field">
+          <label for="fc-learning">Learning steps</label>
+          <input id="fc-learning" type="text" spellcheck="false">
+          <p class="help">Default: 1m 10m. Gaps for new cards. m = minutes, h = hours, d = days. Leave empty to let FSRS schedule directly.</p>
+        </div>
+
+        <div class="field">
+          <label for="fc-relearning">Relearning steps</label>
+          <input id="fc-relearning" type="text" spellcheck="false">
+          <p class="help">Default: 10m. Gaps after you forget a card (Again).</p>
+        </div>
+
+        <div class="field">
+          <label for="fc-max-interval">Maximum interval (days)</label>
+          <input id="fc-max-interval" type="number" min="1" max="36500" step="1">
+          <p class="help">Default: 36500 (100 years). The longest gap between reviews.</p>
+        </div>
+
+        <div class="field">
+          <label class="check"><input type="checkbox" id="fc-fuzz"> Randomise intervals slightly</label>
+          <p class="help">Default: off. Spreads out cards learned together so they don't all come due on the same day.</p>
+        </div>
+
+        <div class="field">
+          <label class="check"><input type="checkbox" id="fc-short-term"> Use short-term steps</label>
+          <p class="help">Default: on. Applies the learning and relearning steps above. Off skips them.</p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="fc-reset">Reset to defaults</button>
+          <p id="fc-status" class="status" role="status"></p>
+        </div>
+      </details>
+    </form>
   </aside>
 
   <!-- About: a second sidebar, opened from the footer -->
@@ -295,7 +342,8 @@
         <p id="copy-status" class="status" role="status"></p>
       </div>
 
-      <details class="section about-credit">
+      <div class="about-credit">
+      <details class="section">
         <summary class="subhead">Credit</summary>
         <p>The teaching method is the
           <a href="https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md" target="_blank" rel="noopener">socratic-tutor</a>
@@ -303,8 +351,9 @@
         <p>Spaced repetition uses the
           <a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">FSRS</a>
           algorithm (ts-fsrs), © 2026 Open Spaced Repetition, used under the MIT License (<a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">license</a>).</p>
-        <p>© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a></p>
       </details>
+        <p>© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a></p>
+      </div>
     </div>
   </aside>
 

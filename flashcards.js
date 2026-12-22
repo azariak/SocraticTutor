@@ -116,16 +116,72 @@
     return ops;
   }
 
+  // ---------- FSRS settings ----------
+
+  // The defaults are ts-fsrs's own defaults (checked against the vendored build), shown in the Settings panel.
+  // Desired retention is a percentage here and is converted to the 0-1 value FSRS expects.
+  var DEFAULTS = {
+    desiredRetention: 90,
+    learningSteps: '1m 10m',
+    relearningSteps: '10m',
+    maximumInterval: 36500,
+    fuzz: false,
+    shortTerm: true
+  };
+
+  // "1m 10m 2h 1d" -> ['1m', '10m', '2h', '1d']. Empty is allowed.
+  function parseSteps(text) {
+    var parts = String(text || '').split(/[\s,]+/).filter(Boolean);
+    parts.forEach(function (p) {
+      if (!/^\d+[mhd]$/.test(p)) throw new Error('Steps look like "1m 10m 2h 1d" (m = minutes, h = hours, d = days).');
+    });
+    return parts;
+  }
+
+  // Checks a settings object and fills in defaults for anything missing. Throws a readable error if invalid.
+  function resolveSettings(raw) {
+    var s = Object.assign({}, DEFAULTS, raw || {});
+    var retention = Number(s.desiredRetention);
+    if (!(retention >= 70 && retention <= 99)) throw new Error('Desired retention must be between 70% and 99%.');
+    var maxInterval = Number(s.maximumInterval);
+    if (!(Number.isInteger(maxInterval) && maxInterval >= 1 && maxInterval <= 36500)) {
+      throw new Error('Maximum interval must be a whole number of days from 1 to 36500.');
+    }
+    var learning = parseSteps(s.learningSteps).join(' ');
+    var relearning = parseSteps(s.relearningSteps).join(' ');
+    return {
+      desiredRetention: retention,
+      learningSteps: learning,
+      relearningSteps: relearning,
+      maximumInterval: maxInterval,
+      fuzz: !!s.fuzz,
+      shortTerm: !!s.shortTerm
+    };
+  }
+
   // ---------- FSRS ----------
 
   // Cards are stored as JSON, so FSRS's Date fields are kept as ISO strings
   // and turned back into Dates for each scheduling call.
-  var scheduler = null;
+  var cachedScheduler = { key: '', scheduler: null };
 
-  function fsrs() {
+  // One scheduler per settings combination, rebuilt only when the settings change.
+  function scheduler(settings) {
     if (!global.FSRS) throw new Error('The FSRS library did not load. Check that vendor/ts-fsrs.umd.js is present.');
-    if (!scheduler) scheduler = global.FSRS.fsrs(global.FSRS.generatorParameters());
-    return scheduler;
+    var s = resolveSettings(settings);
+    var params = global.FSRS.generatorParameters({
+      request_retention: s.desiredRetention / 100,
+      maximum_interval: s.maximumInterval,
+      enable_fuzz: s.fuzz,
+      enable_short_term: s.shortTerm,
+      learning_steps: parseSteps(s.learningSteps),
+      relearning_steps: parseSteps(s.relearningSteps)
+    });
+    var key = JSON.stringify(params);
+    if (cachedScheduler.key !== key) {
+      cachedScheduler = { key: key, scheduler: global.FSRS.fsrs(params) };
+    }
+    return cachedScheduler.scheduler;
   }
 
   function fromStored(stored) {
@@ -139,8 +195,8 @@
   }
 
   // Schedules for all four ratings at once: { Again: card, Hard: card, ... }.
-  function schedules(stored, now) {
-    var all = fsrs().repeat(fromStored(stored), now);
+  function schedules(stored, now, settings) {
+    var all = scheduler(settings).repeat(fromStored(stored), now);
     var out = {};
     RATINGS.forEach(function (name) {
       out[name] = all[global.FSRS.Rating[name]].card;
@@ -155,13 +211,13 @@
   }
 
   // Applies a rating ('Again' | 'Hard' | 'Good' | 'Easy') and returns the updated stored card.
-  function review(stored, ratingName, now) {
-    return toStored(schedules(stored, now)[ratingName]);
+  function review(stored, ratingName, now, settings) {
+    return toStored(schedules(stored, now, settings)[ratingName]);
   }
 
   // Milliseconds until each rating's next due time, for the button labels.
-  function previews(stored, now) {
-    var all = schedules(stored, now);
+  function previews(stored, now, settings) {
+    var all = schedules(stored, now, settings);
     var out = {};
     RATINGS.forEach(function (name) {
       out[name] = new Date(all[name].due).getTime() - now.getTime();
@@ -177,6 +233,8 @@
     PROMPT: PROMPT,
     SYSTEM: SYSTEM,
     RATINGS: RATINGS,
+    DEFAULTS: DEFAULTS,
+    resolveSettings: resolveSettings,
     cleanText: cleanText,
     AMEND_SYSTEM: AMEND_SYSTEM,
     buildMessages: buildMessages,
