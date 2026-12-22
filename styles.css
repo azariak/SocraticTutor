@@ -420,13 +420,13 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   border-bottom: 1px solid var(--line);
 }
 /* Row actions stay faint until the row is hovered or focused; full strength on touch screens. */
-.row-action { opacity: 0.35; transition: opacity 0.1s; }
-/* Skill map icon with its percentage small underneath */
-.map-link { width: auto; height: auto; min-width: 36px; padding: 4px 6px; flex-direction: column; gap: 1px; text-decoration: none; }
-.map-num { font-size: 10px; line-height: 1; color: var(--muted); }
+.row-action { opacity: 0.25; transition: opacity 0.1s; }
+/* Skill map icon: centred like the other row icons, with its percentage small just below it */
+.map-link { position: relative; text-decoration: none; }
+.map-num { position: absolute; top: calc(50% + 12px); left: 0; right: 0; text-align: center; font-size: 10px; line-height: 1; color: var(--muted); }
 .history-list li:hover .row-action,
 .row-action:focus-visible { opacity: 1; }
-@media (hover: none) { .row-action { opacity: 1; } }
+@media (hover: none) { .row-action { opacity: 0.75; } }
 .history-item {
   flex: 1;
   min-width: 0;
