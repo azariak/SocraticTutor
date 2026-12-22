@@ -23,10 +23,10 @@ TODO:
 - Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 - Privacy policy
 - Scale to higher number of chats/flashcards
-- Add how to use guide
-- When using AI to modify a card deck, have chckmarks next to each edit they can uncheck, default to all checked also have one on top to select/deselect all. Also ensure in genral flashcards are numberred in deck page and the ai can see thatso they can be reffered to in the modyf ai text
+- Add how to use guide, use that site i used for 454
 - Option to delete chat messages
 - Smaller text on mobile
+- Link topics and flashcards
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -56,18 +56,22 @@ set a spending limit with your provider too. Messages to the site's model pass t
 ## Features
 
 - **Socratic tutoring:** the LLM teaches by asking questions, not lecturing.
-- **Skill map:** tracks progress per subskill, shown in each chat.
-- **Past topics:** saved chats you can reopen; the latest few show, with "Show all".
-- **Skill map icon:** opens a topic's map; its percentage shows beneath the icon.
-- **Save and resume state:** copy a saved state to resume a topic in a new chat.
+- **Skill map:** the tutor tracks progress per subskill (levels 0 to 5); the completion percentage is read from its latest map.
+- **Show map:** in a chat, opens the latest skill map with its percentage: in the top-right margin on desktop, as a dropdown on phones. Its refresh button asks the tutor for an updated map ("show progress").
+- **Past topics:** saved chats you can reopen; the latest few show, with "Show all". Long lists scroll in their own box on wide screens.
+- **Skill map icon:** each past topic shows its percentage beneath a map icon. Hovering it (desktop) or tapping it (phones) previews the map in a popup; on desktop a click opens the topic.
+- **Search:** the magnifier on Home filters past topics and decks by name.
 - **Delete topics and decks:** trash icon on each Home row, with a confirm popover; deleting a topic keeps its decks.
 - **Pin:** the pin icon keeps a topic or deck at the top of Home, in the order pinned; the rest stay newest first.
+- **Chat layout:** the input stays at the bottom, replies are followed smoothly while you are at the end, and long messages from you collapse with an arrow to expand them.
 - **Flashcards from chats:** the LLM turns a conversation into a deck of cards.
-- **Decks:** create from scratch, rename, add cards, edit card text in place, delete cards.
-- **Modify with AI:** describe changes to a deck, preview them, then apply. Edited and untouched cards keep their review history.
+- **Decks:** create from scratch, rename, add cards, delete cards. Cards are numbered and edited in place.
+- **Rich card text:** card sides show rendered Markdown and LaTeX until clicked. While editing, a "Rich text" checkbox in the box's corner switches between the raw text and a preview.
+- **Modify with AI:** describe changes to a deck (e.g. "make card 3 simpler"; the AI sees the same card numbers), then review the proposed changes. Each has a checkbox, all ticked by default, with an "All changes" toggle; only ticked changes are applied. Edited and untouched cards keep their review history. The Ask AI button shows when it is waiting.
 - **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.
-- **Math:** LaTeX in chats and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
-- **Drawing input:** the Draw button (home and chat) opens a resizable whiteboard (Excalidraw); "Add to chat" places the drawing above the box, so you can add text, then send. The board keeps its drawing in this browser, and clicking outside it closes it.
+- **Math:** LaTeX in chats, the card editor and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
+- **Drawing input:** the Draw button (home and chat) opens a resizable whiteboard (Excalidraw) with the pen selected; "Add to chat" places the drawing above the box, so you can add text, then send. The board keeps its drawing in this browser, and clicking outside it closes it.
+- **Whiteboard theme:** the board opens in the site's light or dark mode until you switch it in the board's own menu, which it then remembers. Drawings added to chat match the board's mode.
 - **Streaming replies:** the tutor's answer appears as it is generated, for all three providers.
 - **Examples:** when there are no chats or decks, an example chat and flashcard deck are added. Delete them like any other item.
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
