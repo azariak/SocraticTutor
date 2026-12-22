@@ -14,7 +14,6 @@ TODO:
 - Add modalities (voice mode, voice input/output)
 - Lessons + Lesson store
 - Modify LLM in API settings
-- Search
 - Import in settings, better export
 - MD and LateX and maybe HTML in flashcards
 - Move conversation responses to top?
@@ -26,6 +25,8 @@ TODO:
 - Set up analyitcs events better here and on my portfolio site
 - Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 - Privacy policy
+- Scale to higher number of chats/flashcards
+- Add how to use guide
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)

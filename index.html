@@ -103,23 +103,44 @@
       <p id="home-flash-status" class="status" role="status"></p>
 
       <div class="home-lists">
+        <!-- Search: filters both lists by name. Opened by a magnifier: beside Past topics on phones,
+             beside New deck on larger screens. It lies over that heading row, or on wide screens opens
+             into the right-hand margin, so opening it moves nothing. -->
+        <div class="home-search" id="home-search" hidden>
+          <input id="search-input" type="search" placeholder="Search" aria-label="Search topics and decks" autocomplete="off" spellcheck="false">
+        </div>
+
         <section class="history" aria-labelledby="history-heading">
           <div class="history-head">
             <h2 id="history-heading">Past topics</h2>
+            <button type="button" class="icon-btn search-btn" id="search-open-phone" aria-controls="home-search" aria-expanded="false" aria-label="Search topics and decks" title="Search topics and decks">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+              </svg>
+            </button>
           </div>
           <ol class="history-list" id="history-list"></ol>
           <button type="button" class="btn quiet more" id="history-more" hidden></button>
           <p class="muted" id="history-empty">No topics yet.</p>
+          <p class="muted" id="history-none" hidden>No matches.</p>
         </section>
 
         <section class="history" aria-labelledby="decks-heading">
           <div class="history-head">
             <h2 id="decks-heading">Flashcards</h2>
             <button type="button" class="btn quiet" id="new-deck">New deck</button>
+            <button type="button" class="icon-btn search-btn" id="search-open" aria-controls="home-search" aria-expanded="false" aria-label="Search topics and decks" title="Search topics and decks">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+              </svg>
+            </button>
           </div>
           <ol class="history-list" id="deck-list"></ol>
           <button type="button" class="btn quiet more" id="decks-more" hidden></button>
           <p class="muted" id="decks-empty">No decks yet.<br>Use the flashcard icon next to a past topic, or make a deck from scratch.</p>
+          <p class="muted" id="decks-none" hidden>No matches.</p>
         </section>
       </div>
     </section>

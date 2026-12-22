@@ -219,16 +219,17 @@
 
   function renderDecks() {
     var list = $('deck-list');
-    var all = pinnedFirst(Store.getDecks());
+    var all = pinnedFirst(Store.getDecks()).filter(function (d) { return matchesSearch(d.name); });
     var now = new Date();
     list.replaceChildren();
-    $('decks-empty').hidden = all.length > 0;
+    $('decks-empty').hidden = all.length > 0 || !!searchQuery;
+    $('decks-none').hidden = !searchQuery || all.length > 0;
 
-    // Only the latest few, with a toggle once there are more (same as Past topics).
+    // Only the latest few, with a toggle once there are more (same as Past topics). Searching shows every match.
     var more = $('decks-more');
-    more.hidden = all.length <= DECK_PREVIEW;
+    more.hidden = !!searchQuery || all.length <= DECK_PREVIEW;
     more.textContent = showAllDecks ? 'Show fewer' : 'Show all ' + all.length;
-    var decks = showAllDecks ? all : all.slice(0, DECK_PREVIEW);
+    var decks = showAllDecks || searchQuery ? all : all.slice(0, DECK_PREVIEW);
 
     decks.forEach(function (d) {
       var li = document.createElement('li');
@@ -753,14 +754,15 @@
   function renderHome() {
     var list = $('history-list');
     list.replaceChildren();
-    var sessions = pinnedFirst(Store.getSessions());
-    $('history-empty').hidden = sessions.length > 0;
+    // Filtered by name first, so only matching rows pay for their skill map below.
+    var sessions = pinnedFirst(Store.getSessions()).filter(function (s) { return matchesSearch(s.topic); });
+    $('history-empty').hidden = sessions.length > 0 || !!searchQuery;
 
-    // Only the latest few, with a toggle once there are more.
+    // Only the latest few, with a toggle once there are more. Searching shows every match.
     var more = $('history-more');
-    more.hidden = sessions.length <= HISTORY_PREVIEW;
+    more.hidden = !!searchQuery || sessions.length <= HISTORY_PREVIEW;
     more.textContent = showAllHistory ? 'Show fewer' : 'Show all ' + sessions.length;
-    if (!showAllHistory) sessions = sessions.slice(0, HISTORY_PREVIEW);
+    if (!showAllHistory && !searchQuery) sessions = sessions.slice(0, HISTORY_PREVIEW);
 
     sessions.forEach(function (s) {
       var li = document.createElement('li');
@@ -792,7 +794,40 @@
       }));
       list.appendChild(li);
     });
+    $('history-none').hidden = !searchQuery || sessions.length > 0;
     renderDecks();
+  }
+
+  // ---------- Home search ----------
+
+  // Rows whose name contains the typed text, ignoring case. An empty search shows everything.
+  var searchQuery = '';
+  var searchFrame = 0;
+
+  function matchesSearch(name) {
+    return !searchQuery || String(name).toLowerCase().indexOf(searchQuery) !== -1;
+  }
+
+  function setSearchOpen(open) {
+    $('home-search').hidden = !open;
+    document.querySelectorAll('.search-btn').forEach(function (b) { b.setAttribute('aria-expanded', String(open)); });
+    if (!open && searchQuery) {
+      searchQuery = '';
+      $('search-input').value = '';
+      renderHome();
+    }
+  }
+
+  function openSearch() {
+    setSearchOpen(true);
+    $('search-input').focus();
+  }
+
+  // Typing redraws at most once per frame, however fast the keys come.
+  function onSearchInput() {
+    searchQuery = $('search-input').value.trim().toLowerCase();
+    cancelAnimationFrame(searchFrame);
+    searchFrame = requestAnimationFrame(renderHome);
   }
 
   // Stick-to-bottom: follow new messages only if the reader is already at the
@@ -920,7 +955,7 @@
       var d = Store.getDeck(deck.id);
       if (d && !d.cards.length) { $('deck-name').focus(); $('deck-name').select(); }
     } else if (!deck) {
-      $(id ? 'session-input' : 'home-input').focus({ preventScroll: true });
+      $(id ? 'session-input' : $('home-search').hidden ? 'home-input' : 'search-input').focus({ preventScroll: true });
     }
   }
 
@@ -1258,6 +1293,26 @@
   function init() {
     Examples.seed(); // when there are no chats or decks: an example chat and deck
     window.addEventListener('resize', fitHomeLists);
+    // A magnifier (beside Past topics on phones, beside New deck otherwise) opens search; clicked
+    // again, it closes and clears it. While it is open, pressing it must not blur the box first
+    // (that would close it, and the click would then reopen it).
+    document.querySelectorAll('.search-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if ($('home-search').hidden) openSearch();
+        else setSearchOpen(false);
+      });
+      btn.addEventListener('mousedown', function (e) {
+        if (!$('home-search').hidden) e.preventDefault();
+      });
+    });
+    $('search-input').addEventListener('input', onSearchInput);
+    // Leaving an empty search box closes it.
+    $('search-input').addEventListener('blur', function () {
+      if (!$('search-input').value.trim()) setSearchOpen(false);
+    });
+    $('search-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); setSearchOpen(false); }
+    });
     var phone = window.matchMedia('(max-width: 480px)');
     fitPlaceholders(phone.matches);
     phone.addEventListener('change', function (e) { fitPlaceholders(e.matches); });
