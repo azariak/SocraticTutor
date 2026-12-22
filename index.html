@@ -309,15 +309,14 @@
     </p>
   </footer>
 
-  <!-- Small confirm dialog, opened by askConfirm() in app.js -->
-  <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-title">
-    <h2 id="confirm-title" class="confirm-title"></h2>
-    <p class="muted" id="confirm-text"></p>
+  <!-- Small confirm bubble, shown next to the icon that asked (askConfirm() in app.js) -->
+  <div id="confirm-pop" class="confirm-pop" popover role="dialog" aria-label="Confirm">
+    <p id="confirm-text"></p>
     <div class="confirm-actions">
       <button type="button" class="btn" id="confirm-cancel">Cancel</button>
       <button type="button" class="btn danger-solid" id="confirm-ok">Delete</button>
     </div>
-  </dialog>
+  </div>
 
   <!-- Per-row skill map icon on Home (a link to the topic), cloned by app.js -->
   <template id="map-btn">

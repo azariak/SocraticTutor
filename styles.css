@@ -443,19 +443,22 @@ main.wrap { max-width: 960px; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
 .btn.quiet.danger { color: var(--danger); }
 
-/* Small confirm dialog */
-dialog.confirm {
+/* Small confirm bubble, placed next to the icon that asked for it */
+.confirm-pop {
+  position: fixed;
+  margin: 0;
+  width: 220px;
+  padding: 10px 12px;
   background: var(--surface);
   color: var(--fg);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 20px;
-  width: min(360px, calc(100% - 32px));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 14px;
 }
-dialog.confirm::backdrop { background: rgba(0, 0, 0, 0.4); }
-.confirm-title { margin: 0 0 6px; font-size: 16px; }
-.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.confirm-pop p { margin: 0; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.confirm-actions .btn { padding: 4px 10px; font-size: 13px; }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--bg); font-weight: 600; }
 .btn.quiet.danger.armed { color: var(--accent-fg); background: var(--danger); border-color: var(--danger); }
 

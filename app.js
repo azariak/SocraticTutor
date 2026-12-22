@@ -598,22 +598,28 @@
   function trashButton(sessionId) {
     var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
     btn.addEventListener('click', function () {
-      askConfirm('Delete this topic?', 'Its chat will be removed. Flashcard decks made from it are kept.', 'Delete', function () {
+      askConfirm(btn, 'Delete this topic? Its flashcard decks are kept.', 'Delete', function () {
         deleteTopic(sessionId);
       });
     });
     return btn;
   }
 
-  // A small modal with Cancel and one action. onOk runs only if the user confirms.
+  // A small popover next to the icon (anchor) that asked. onOk runs only if the user confirms.
+  // Clicking elsewhere or pressing Escape closes it (light dismiss), which cancels.
   var pendingConfirm = null;
 
-  function askConfirm(title, text, okLabel, onOk) {
-    $('confirm-title').textContent = title;
+  function askConfirm(anchor, text, okLabel, onOk) {
+    var pop = $('confirm-pop');
     $('confirm-text').textContent = text;
     $('confirm-ok').textContent = okLabel;
     pendingConfirm = onOk;
-    $('confirm-dialog').showModal();
+    pop.showPopover();
+    var r = anchor.getBoundingClientRect();
+    var w = pop.offsetWidth;
+    pop.style.top = (r.bottom + 6) + 'px';
+    pop.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+    $('confirm-cancel').focus();
   }
 
   // Removes the topic from the list. Its flashcard decks are kept.
@@ -1066,13 +1072,17 @@
 
     $('confirm-cancel').addEventListener('click', function () {
       pendingConfirm = null;
-      $('confirm-dialog').close();
+      $('confirm-pop').hidePopover();
     });
     $('confirm-ok').addEventListener('click', function () {
       var run = pendingConfirm;
       pendingConfirm = null;
-      $('confirm-dialog').close();
+      $('confirm-pop').hidePopover();
       if (run) run();
+    });
+    // However it closes (Cancel, Escape, a click outside), a closed bubble must not delete later.
+    $('confirm-pop').addEventListener('toggle', function (e) {
+      if (e.newState === 'closed') pendingConfirm = null;
     });
 
     skillReady = loadSkill();
