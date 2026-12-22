@@ -418,6 +418,10 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 
 /* Wide enough for the two home lists; the chat column stays 680px, centred. */
 main.wrap { max-width: 960px; }
+/* Phones (the lists stack below 760px): a little more room between the flashcards and the footer */
+@media (max-width: 759px) {
+  main { padding-bottom: 56px; }
+}
 .chat { max-width: 680px; margin: 0 auto; }
 
 /* Flashcards: deck page, card editor, study view */
