@@ -1,7 +1,7 @@
 # Analytics tracking plan
 
 Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NRFF`, loaded in
-`index.html`). `analytics.js` pushes each event to the `dataLayer`; GTM forwards it, normally to GA4.
+`index.html`). `js/analytics.js` pushes each event to the `dataLayer`; GTM forwards it, normally to GA4.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 /* flashcards.js: the flashcard rules, with no DOM work.
    - the prompt that turns a chat into cards, and the parser for the reply
    - scheduling with FSRS, the open-source spaced repetition algorithm
-     (vendor/ts-fsrs.umd.js, MIT, exposes the global FSRS)
+     (ts-fsrs/ts-fsrs.umd.js, MIT, exposes the global FSRS)
    Card text is plain text. The app shows it with textContent, never as HTML.
    Exposes window.Flashcards. */
 (function (global) {
@@ -167,7 +167,7 @@
 
   // One scheduler per settings combination, rebuilt only when the settings change.
   function scheduler(settings) {
-    if (!global.FSRS) throw new Error('The FSRS library did not load. Check that vendor/ts-fsrs.umd.js is present.');
+    if (!global.FSRS) throw new Error('The FSRS library did not load. Check that ts-fsrs/ts-fsrs.umd.js is present.');
     var s = resolveSettings(settings);
     var params = global.FSRS.generatorParameters({
       request_retention: s.desiredRetention / 100,
@@ -206,7 +206,7 @@
 
   // A brand-new card, due now.
   function newCard(now) {
-    if (!global.FSRS) throw new Error('The FSRS library did not load. Check that vendor/ts-fsrs.umd.js is present.');
+    if (!global.FSRS) throw new Error('The FSRS library did not load. Check that ts-fsrs/ts-fsrs.umd.js is present.');
     return toStored(global.FSRS.createEmptyCard(now));
   }
 
