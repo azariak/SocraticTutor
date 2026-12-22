@@ -1,4 +1,6 @@
 /* llm.js: one function, callLLM(messages, system, settings, onText), for three provider formats.
+   It uses the site's hosted model when there is one (see worker.js), and your own key from Settings
+   otherwise or if the hosted model fails.
    Every call streams: onText(textSoFar) runs as each piece of the reply arrives, and the full reply is returned.
    Each provider says how to build the HTTP request and which piece of text each streamed event carries. */
 (function (global) {
@@ -129,14 +131,48 @@
     return text;
   }
 
+  // The hosted model: when the app is served by its Cloudflare Worker (worker.js) and the site owner has
+  // set a provider, model and key there, api/config names the provider and model. Opened as a local file
+  // or from another server, the request fails and there is no hosted model. Asked once per page load.
+  var hosted = null;
+  function hostedConfig() {
+    if (!hosted) {
+      hosted = fetch('api/config')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (c) { return c && c.available && PROVIDERS[c.provider] ? c : null; })
+        .catch(function () { return null; });
+    }
+    return hosted;
+  }
+
+  // Tries the hosted model first. If there is none, or it fails, uses your own key from Settings.
   async function callLLM(messages, system, settings, onText) {
+    var cfg = await hostedConfig();
+    if (cfg) {
+      var hp = PROVIDERS[cfg.provider];
+      try {
+        // Only the request body goes from here; the Worker adds the URL, model and key.
+        var body = hp.request({ baseUrl: '', model: cfg.model, apiKey: '' }, system, messages).body;
+        return await send({ url: 'api/llm', headers: {}, body: body }, hp, onText);
+      } catch (err) {
+        if (!(settings || global.Store.getSettings()).apiKey) throw new Error('Hosted model: ' + err.message);
+      }
+    }
+    return callOwnKey(messages, system, settings, onText);
+  }
+
+  // Your own provider, model and key from Settings.
+  function callOwnKey(messages, system, settings, onText) {
     var s = Object.assign({}, settings || global.Store.getSettings());
     s.baseUrl = String(s.baseUrl || '').trim().replace(/\/+$/, '');
     var p = PROVIDERS[s.provider];
     if (!p) throw new Error('Pick a provider in Settings.');
     if (!s.baseUrl || !s.model || !s.apiKey) throw new Error('Fill in Base URL, model and API key in Settings.');
+    return send(p.request(s, system, messages), p, onText);
+  }
 
-    var req = p.request(s, system, messages);
+  // Sends one request and streams the reply.
+  async function send(req, p, onText) {
     var res;
     try {
       res = await fetch(req.url, {
@@ -161,9 +197,10 @@
     return reply;
   }
 
+  // Tests your own key from Settings, not the hosted model.
   function testConnection(settings) {
-    return callLLM([{ role: 'user', content: 'Reply with the single word OK.' }], 'Reply briefly.', settings);
+    return callOwnKey([{ role: 'user', content: 'Reply with the single word OK.' }], 'Reply briefly.', settings);
   }
 
-  global.LLM = { PROVIDERS: PROVIDERS, callLLM: callLLM, testConnection: testConnection };
+  global.LLM = { PROVIDERS: PROVIDERS, callLLM: callLLM, testConnection: testConnection, hostedConfig: hostedConfig };
 })(window);

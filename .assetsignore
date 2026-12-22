@@ -1,0 +1,10 @@
+# Files Cloudflare does not serve to visitors: the Worker's own code and config, and tool folders.
+.assetsignore
+.git
+.gitignore
+.claude
+.vscode
+.wrangler
+node_modules
+worker.js
+wrangler.jsonc

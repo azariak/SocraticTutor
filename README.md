@@ -21,6 +21,7 @@ TODO:
 - Move conversation responses to top?
 - Fix Latex rendering in flashcard editor
 - Imrpove autoscroll
+- Rewrite all AI generated text
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -36,7 +37,16 @@ In **Settings**, pick a provider, paste your key, and press **Test connection**.
 Supported: Anthropic, Google Gemini, and OpenAI-compatible APIs (including Ollama at
 `http://localhost:11434/v1`). Some OpenAI-compatible APIs block browser requests.
 
-Your key and chats are stored only in this browser. There is no server.
+Your key and chats are stored only in this browser. On the hosted site (below), you can skip the key:
+the site's own model is used, and your key only if that fails.
+
+## Deploy on Cloudflare
+
+The repo deploys as a Cloudflare Worker (`wrangler.jsonc`, `worker.js`): it serves the app and, at
+`/api/llm`, calls a model with your key so visitors need none. In the Worker's **Settings > Variables
+and Secrets**, add `LLM_PROVIDER` (`anthropic`, `google` or `openai`), `LLM_MODEL`, and `LLM_API_KEY`
+as a **Secret** (optional: `LLM_BASE_URL`). Requests are limited to about 20 per visitor per minute;
+set a spending limit with your provider too. Messages to the site's model pass through the Worker.
 
 ## Features
 
@@ -56,6 +66,7 @@ Your key and chats are stored only in this browser. There is no server.
 - **Examples:** when there are no chats or decks, an example chat and flashcard deck are added. Delete them like any other item.
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
 - **Light and dark themes:** follow the OS, with a manual toggle.
-- **Privacy:** no server; keys and chats stay in this browser's local storage.
+- **Privacy:** keys and chats stay in this browser's local storage; with your own key, messages go straight to your provider.
+- **Hosted model:** on Cloudflare, the site can provide a model with its owner's key; your own key is the fallback.
 - **Feedback:** copy the feedback email from the About panel.
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.

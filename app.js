@@ -1121,7 +1121,14 @@
   }
 
   function init() {
-    Examples.seed(); // first visit only: an example chat and deck
+    Examples.seed(); // when there are no chats or decks: an example chat and deck
+    // On the hosted site, say that no key is needed and when your own key is used.
+    LLM.hostedConfig().then(function (c) {
+      if (!c) return;
+      $('hosted-note').textContent = 'This site provides a model (' + c.model + '), so you do not need a key. ' +
+        'A key you add here is used only if the site\'s model fails.';
+      $('hosted-note').hidden = false;
+    });
     bindComposer($('home-form'), $('home-input'));
     bindComposer($('session-form'), $('session-input'));
 

@@ -1,0 +1,22 @@
+// Cloudflare Worker config for the hosted site. worker.js lists the variables to set in the dashboard.
+{
+  "name": "socratictutor",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+
+  // The app's files are served as they are; only /api/* runs the Worker first.
+  // .assetsignore keeps the Worker's own files and folders like .git from being served.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // The model and key are set in the dashboard, so a deploy must not remove them.
+  "keep_vars": true,
+
+  // About 20 hosted-model requests per visitor per minute (approximate, counted per Cloudflare location).
+  "ratelimits": [
+    { "name": "LLM_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ]
+}
