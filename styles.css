@@ -707,7 +707,7 @@ main.wrap { max-width: 960px; }
 .board[open] { display: flex; flex-direction: column; }
 .board {
   width: min(640px, calc(100vw - 32px));
-  height: min(70vh, 480px);
+  height: min(75vh, 600px);
   min-width: 300px;
   min-height: 240px;
   max-width: calc(100vw - 16px);
@@ -719,6 +719,9 @@ main.wrap { max-width: 960px; }
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--fg);
+}
+@media (min-width: 760px) {
+  .board { width: min(960px, calc(100vw - 64px)); height: min(80vh, 720px); } /* more room to draw on desktop */
 }
 .board::backdrop { background: rgb(0 0 0 / 0.35); }
 .board-canvas { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
