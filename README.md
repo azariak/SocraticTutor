@@ -24,6 +24,9 @@ TODO:
 - Privacy policy
 - Scale to higher number of chats/flashcards
 - Add how to use guide
+- When using AI to modify a card deck, have chckmarks next to each edit they can uncheck, default to all checked also have one on top to select/deselect all. Also ensure in genral flashcards are numberred in deck page and the ai can see thatso they can be reffered to in the modyf ai text
+- Option to delete chat messages
+- Smaller text on mobile
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)

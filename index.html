@@ -76,9 +76,23 @@
   <div class="wrap session-head" id="session-head" hidden>
     <h1 id="session-title" class="session-title"></h1>
     <div class="session-actions">
-      <button type="button" class="btn quiet" id="save-state">Save state</button>
-      <button type="button" class="btn quiet" id="copy-state" disabled>Copy state</button>
+      <button type="button" class="btn quiet" id="map-toggle" aria-expanded="false" aria-controls="map-panel">Show map</button>
       <button type="button" class="btn quiet" id="session-flashcards">Create flashcards</button>
+    </div>
+    <!-- Skill map: opened by Show map. On wide screens it sits in the top-right margin;
+         on narrow ones it drops down over the chat. Refresh asks the tutor for an updated map. -->
+    <div class="map-panel" id="map-panel" hidden>
+      <div class="map-panel-head">
+        <span id="map-panel-title">Skill map</span>
+        <button type="button" class="icon-btn map-refresh" id="map-refresh" aria-label="Refresh the skill map" title="Ask the tutor for an updated map">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </div>
+      <pre id="map-panel-text"></pre>
+      <p class="muted map-empty" id="map-panel-empty">No map yet. It appears once the tutor has placed you, or press refresh to ask for one.</p>
     </div>
   </div>
 
@@ -148,13 +162,7 @@
     <!-- Session: the same chat view, opened from home or history -->
     <section id="view-session" class="view" aria-labelledby="session-title" hidden>
       <div class="chat">
-        <p id="state-status" class="status" role="status"></p>
         <p id="session-flash-status" class="status" role="status"></p>
-
-        <details class="skill-map" id="skill-map" open hidden>
-          <summary id="skill-map-summary">Skill map</summary>
-          <pre id="skill-map-text"></pre>
-        </details>
 
         <div class="banner" id="session-error" role="alert" hidden></div>
 

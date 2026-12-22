@@ -362,24 +362,49 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 .session-actions { display: flex; gap: 16px; margin-right: 8px; }
 .session-actions .btn { padding-inline: 0; }
 
-.skill-map {
-  margin: 8px 0;
-  padding: 8px 12px;
+/* Skill map panel: hangs below the session buttons at the top right. The session bar is sticky,
+   so the panel stays put while the chat scrolls. Phones: a dropdown across the width. */
+.map-panel {
+  position: absolute;
+  top: 100%;
+  right: 24px; /* the bar's 16px gutter + the buttons' 8px margin */
+  width: clamp(320px, calc((100vw - 680px) / 2 - 40px), 480px); /* as wide as the margin beside the chat allows */
+  max-height: calc(100vh - var(--topbar-h) - 120px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 8px 12px 10px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
 }
-.skill-map summary {
-  cursor: pointer;
+@media (max-width: 759px) {
+  .map-panel { left: 16px; right: 16px; width: auto; }
+}
+.map-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
   color: var(--muted);
 }
-.skill-map pre {
-  margin: 8px 0 2px;
-  font: 12.5px/1.4 var(--mono);
+.map-refresh { width: 28px; height: 28px; margin-right: -6px; }
+.map-refresh:disabled { cursor: default; opacity: 0.6; }
+.map-refresh.spinning svg { animation: map-spin 1s linear infinite; }
+@keyframes map-spin { to { transform: rotate(360deg); } }
+.map-panel pre {
+  margin: 6px 0 0;
+  font: 11.5px/1.4 var(--mono);
   white-space: pre;
   overflow-x: auto;
+  scrollbar-width: thin;
 }
+.map-empty { margin: 6px 0 0; font-size: 13px; }
+/* The same panel as a popup over a Home map icon (placed by app.js). */
+.map-pop { position: fixed; right: auto; z-index: 30; width: min(420px, calc(100vw - 32px)); max-height: min(360px, calc(100vh - 16px)); }
+.map-pop-open { font-size: 13px; color: var(--accent); text-decoration: none; }
+.map-pop-open:hover { text-decoration: underline; }
 
 /* History: deliberately quieter than the chat */
 .history {

@@ -743,15 +743,95 @@
 
   // ---------- Deleting a past topic ----------
 
-  // The map icon on a past-topic row: opens the topic, where its skill map is.
-  // The percentage sits small under the icon ("–" if there is no map yet); the full progress text is the tooltip.
-  function mapButton(sessionId, progress, percent) {
+  // The map icon on a past-topic row. The percentage sits small under the icon ("–" if there is no map yet).
+  // Desktop: hovering shows the skill map in a popup, and a click opens the topic.
+  // Touch screens: a tap shows the popup, which has a link to open the topic.
+  function mapButton(sessionId, progress, percent, map) {
     var a = $('map-btn').content.firstElementChild.cloneNode(true);
     a.href = '#/s/' + sessionId;
-    a.title = 'Skill map · ' + progress;
     a.setAttribute('aria-label', 'Skill map, ' + progress);
     a.querySelector('.map-num').textContent = percent || '–';
+    var show = function () { showMapPop(a, sessionId, progress, map); };
+    a.addEventListener('mouseenter', function () { if (hoverMQ.matches) show(); });
+    a.addEventListener('mouseleave', function () { if (hoverMQ.matches) hideMapPop(); });
+    a.addEventListener('focus', function () { if (hoverMQ.matches) show(); });
+    a.addEventListener('blur', function () { if (hoverMQ.matches) hideMapPop(); });
+    a.addEventListener('click', function (e) {
+      if (hoverMQ.matches) { hideMapPop(); return; }
+      e.preventDefault();
+      if (mapPop && !mapPop.hidden && mapPop.owner === a) hideMapPop();
+      else show();
+    });
     return a;
+  }
+
+  // ---------- Map popup on Home ----------
+  // One shared popup, placed beside the icon (see showMapPop) and kept on screen.
+  var hoverMQ = matchMedia('(hover: hover)');
+  var mapPop = null;
+
+  function buildMapPop() {
+    mapPop = document.createElement('div');
+    mapPop.className = 'map-panel map-pop';
+    mapPop.setAttribute('role', 'tooltip');
+    mapPop.hidden = true;
+    var head = document.createElement('div');
+    head.className = 'map-panel-head';
+    var title = document.createElement('span');
+    var open = document.createElement('a');
+    open.className = 'map-pop-open';
+    open.textContent = 'Open topic';
+    head.appendChild(title);
+    head.appendChild(open);
+    var pre = document.createElement('pre');
+    var empty = document.createElement('p');
+    empty.className = 'muted map-empty';
+    mapPop.appendChild(head);
+    mapPop.appendChild(pre);
+    mapPop.appendChild(empty);
+    mapPop.parts = { title: title, open: open, pre: pre, empty: empty };
+    document.body.appendChild(mapPop);
+    // Touch screens: a tap anywhere else closes it.
+    document.addEventListener('pointerdown', function (e) {
+      if (mapPop.hidden || mapPop.contains(e.target) || (mapPop.owner && mapPop.owner.contains(e.target))) return;
+      hideMapPop();
+    });
+    window.addEventListener('scroll', hideMapPop, { passive: true });
+    window.addEventListener('hashchange', hideMapPop);
+  }
+
+  function showMapPop(anchor, sessionId, progress, map) {
+    if (!mapPop) buildMapPop();
+    var p = mapPop.parts;
+    p.title.textContent = 'Skill map' + (map && map.percent !== null ? ' · ' + map.percent + '%' : '');
+    p.open.href = '#/s/' + sessionId;
+    p.open.hidden = hoverMQ.matches; // desktop: clicking the icon itself opens the topic
+    p.pre.hidden = !map;
+    p.pre.textContent = map ? map.text : '';
+    p.empty.hidden = !!map;
+    p.empty.textContent = progress === 'not started' ? 'Not started yet.' : 'No map yet. It appears once the tutor has placed you.';
+    mapPop.owner = anchor;
+    mapPop.hidden = false;
+
+    var r = anchor.getBoundingClientRect();
+    var w = mapPop.offsetWidth;
+    var h = mapPop.offsetHeight;
+    var left = Math.max(16, Math.min(r.right - w, innerWidth - 16 - w));
+    // Desktop: above the icon, so it stays clear of the pointer. Touch: below the finger.
+    // Either way it flips to the other side when there is no room.
+    var above = r.top - 6 - h;
+    var below = r.bottom + 6;
+    var fitsAbove = above >= 8;
+    var fitsBelow = below + h <= innerHeight - 8;
+    var top = hoverMQ.matches
+      ? (fitsAbove || !fitsBelow ? Math.max(8, above) : below)
+      : (fitsBelow || !fitsAbove ? below : above);
+    mapPop.style.left = left + 'px';
+    mapPop.style.top = top + 'px';
+  }
+
+  function hideMapPop() {
+    if (mapPop) { mapPop.hidden = true; mapPop.owner = null; }
   }
 
   // Home order: pinned items first, in the order they were pinned (the latest at the bottom of the pins),
@@ -856,7 +936,7 @@
       a.appendChild(meta);
       li.appendChild(a);
       li.appendChild(pinButton(s, Store.putSession));
-      li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : ''));
+      li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : '', map));
       li.appendChild(flashcardButton(s.id));
       li.appendChild(trashButton('Delete topic', 'Delete this topic? Its flashcard decks are kept.', function () {
         deleteTopic(s.id);
@@ -954,21 +1034,8 @@
     }
     t.retry = '';
 
-    var map = Render.latestMap(sess.messages);
-    $('skill-map').hidden = !map;
-    if (map) {
-      $('skill-map-text').textContent = map.text;
-      $('skill-map-summary').textContent = 'Skill map' + (map.percent !== null ? ' · ' + map.percent + '%' : '');
-    }
-
-    $('save-state').disabled = busy;
+    renderMapPanel(sess, busy);
     $('session-send').disabled = busy;
-    $('copy-state').disabled = !sess.savedState;
-    if (sess.savedState) {
-      setStatus($('state-status'), 'State saved ' + fmtDate(sess.savedState.at) + ' at ' + fmtTime(sess.savedState.at) + '.', false);
-    } else {
-      setStatus($('state-status'), '', false);
-    }
 
     // Follow the reply only while the reader is already near the bottom, and glide rather than jump.
     if (stick) {
@@ -1073,7 +1140,6 @@
       var at = nowISO();
       sess = Store.getSession(id) || sess;
       sess.messages.push({ role: 'user', content: clean, image: opts.image, at: at }, { role: 'assistant', content: reply, at: at });
-      if (opts.saveState) sess.savedState = { text: reply, at: at };
       sess.updatedAt = at;
       if (!Store.putSession(sess)) {
         throw new Error('The reply arrived, but browser storage is full or blocked, so this session was not saved.');
@@ -1091,7 +1157,7 @@
       Analytics.track('llm_error', { feature: 'chat', error_type: Analytics.errorType(err) });
       t.status = 'error';
       t.error = (err && err.message) || 'Something went wrong.';
-      if (!opts.saveState && !opts.image) t.retry = clean; // give the text back to retry (a drawing is not kept)
+      if (!opts.image) t.retry = clean; // give the text back to retry (a drawing is not kept)
     } finally {
       t.sending = '';
       t.sendingImage = '';
@@ -1117,19 +1183,29 @@
     return image;
   }
 
-  function copyState() {
-    var id = sessionIdFromHash();
-    var sess = id ? Store.getSession(id) : null;
-    if (!sess || !sess.savedState) return;
-    var status = $('state-status');
-    if (!navigator.clipboard) return setStatus(status, 'Clipboard is unavailable here. Copy the state from the chat by hand.', true);
-    navigator.clipboard.writeText(sess.savedState.text).then(function () {
-      Analytics.track('state_copy');
-      setStatus(status, 'Copied. Paste it after "resume from:" when you start a new session.', false);
-    }, function () {
-      setStatus(status, 'The browser blocked clipboard access.', true);
-    });
+  // ---------- Skill map panel ----------
+  // Shows the latest skill map the tutor wrote in this chat, with its completion percentage.
+  // Refresh sends "show progress", so the tutor's reply (and its new map) lands in the chat as usual.
+
+  function renderMapPanel(sess, busy) {
+    var map = Render.latestMap(sess.messages);
+    var hasMap = !!map;
+    $('map-panel-title').textContent = 'Skill map' + (map && map.percent !== null ? ' · ' + map.percent + '%' : '');
+    $('map-panel-text').hidden = !hasMap;
+    $('map-panel-text').textContent = hasMap ? map.text : '';
+    $('map-panel-empty').hidden = hasMap;
+    $('map-refresh').disabled = busy;
+    $('map-refresh').classList.toggle('spinning', busy);
   }
+
+  function setMapOpen(open) {
+    $('map-panel').hidden = !open;
+    $('map-toggle').setAttribute('aria-expanded', String(open));
+    $('map-toggle').textContent = open ? 'Hide map' : 'Show map';
+  }
+
+  // Phones: the panel is a dropdown, so a tap outside it or Escape closes it.
+  var phoneMQ = matchMedia('(max-width: 759px)');
 
   // ---------- Home actions ----------
 
@@ -1412,11 +1488,27 @@
       sendTurn(id, text, { image: takePendingImage() });
     });
 
-    $('save-state').addEventListener('click', function () {
+    $('map-toggle').addEventListener('click', function () {
+      var open = $('map-panel').hidden;
+      setMapOpen(open);
+      var id = sessionIdFromHash();
+      if (open && id) renderIfCurrent(id); // fresh numbers from the latest map
+    });
+    $('map-refresh').addEventListener('click', function () {
       var id = sessionIdFromHash();
       if (!id) return;
-      Analytics.track('state_save');
-      sendTurn(id, 'save state', { saveState: true });
+      Analytics.track('map_refresh');
+      sendTurn(id, 'show progress');
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!phoneMQ.matches || $('map-panel').hidden) return;
+      if (!$('map-panel').contains(e.target) && !$('map-toggle').contains(e.target)) setMapOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && phoneMQ.matches && !$('map-panel').hidden) {
+        setMapOpen(false);
+        $('map-toggle').focus();
+      }
     });
 
     // Draw: the board modal. "Add to chat" puts the drawing above the box; Send sends it with any text.
@@ -1458,7 +1550,6 @@
     document.querySelectorAll('.attach button').forEach(function (btn) {
       btn.addEventListener('click', function () { pendingImage = ''; renderAttach(); });
     });
-    $('copy-state').addEventListener('click', copyState);
     $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });
 
     $('new-deck').addEventListener('click', newDeck);
