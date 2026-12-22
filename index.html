@@ -3,6 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Analytics: Google Tag Manager. Events are sent by analytics.js and listed in ANALYTICS.md. -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K3K9NRFF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Consent Mode defaults, set before the container runs: no advertising storage anywhere. In the EEA,
+    // UK and Switzerland analytics storage is also off until a consent banner grants it, so Google gets
+    // cookieless pings there.
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+    gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS','IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI','ES','SE','GB','CH'] });
+    gtag('js', new Date());
+  </script>
   <title>Socratic Tutor</title>
   <meta name="description" content="Say what you want to learn. It finds your level, teaches through questions, and turns chats into flashcards.">
   <!-- Link previews: Open Graph for most apps; twitter:card asks X for the large image -->
@@ -359,7 +371,7 @@
     </div>
     <div class="drawer-body about">
       <p>Socratic Tutor teaches any topic by asking questions instead of lecturing. It checks what you already know, tracks your progress on a skill map, and re-tests earlier skills as you go.</p>
-      <p>It runs on the LLM of your choice (Anthropic, Google Gemini or any OpenAI-compatible API) using your own key, or on a model this site provides. Your key and chats are stored only in this browser. With your own key, messages go straight to your provider; with the site's model, they pass through this site's server on the way to the model.</p>
+      <p>It runs on the LLM of your choice (Anthropic, Google Gemini or any OpenAI-compatible API) using your own key, or on a model this site provides. Your key and chats are stored only in this browser. With your own key, messages go straight to your provider; with the site's model, they pass through this site's server on the way to the model. The site counts how its features are used, such as chats started and cards reviewed, with Google Analytics. It never sends what you write.</p>
       <div class="about-feedback">
         <h3 class="subhead">Feedback</h3>
         <p>Found a bug or have an idea? Copy my email address and write to me.</p>
@@ -464,6 +476,7 @@
   <script src="export.js"></script>
   <script src="board.js"></script>
   <script src="examples.js"></script>
+  <script src="analytics.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -70,6 +70,7 @@ set a spending limit with your provider too. Messages to the site's model pass t
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
 - **Light and dark themes:** follow the OS, with a manual toggle.
 - **Privacy:** keys and chats stay in this browser's local storage; with your own key, messages go straight to your provider.
+- **Analytics:** Google Tag Manager receives product events (chats started, messages sent, decks made, cards reviewed and more), never what you write. See [ANALYTICS.md](ANALYTICS.md).
 - **Hosted model:** on Cloudflare, the site can provide a model with its owner's key; your own key is the fallback.
 - **Feedback:** copy the feedback email from the About panel.
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.

@@ -171,10 +171,12 @@
       if (!Store.putDeck(deck)) {
         throw new Error('The flashcards were made, but browser storage is full or blocked, so they were not saved.');
       }
+      Analytics.track('deck_create', { source: 'from_chat', card_count: deck.cards.length, llm_mode: LLM.lastMode() });
       setStatus(statusEl, '', false);
       if (location.hash === startHash) location.hash = '#/d/' + deck.id; // still on the same page: open the new deck
       else if (!sessionIdFromHash() && !deckRouteFromHash()) renderHome(); // back on Home: show it in the list
     } catch (err) {
+      Analytics.track('llm_error', { feature: 'flashcards', error_type: Analytics.errorType(err) });
       setStatus(statusEl, (err && err.message) || 'Could not make flashcards.', true);
     } finally {
       delete generating[sessionId];
@@ -189,6 +191,7 @@
       setStatus($('home-flash-status'), 'Could not create a deck: browser storage is full or blocked.', true);
       return;
     }
+    Analytics.track('deck_create', { source: 'from_scratch', card_count: 0 });
     location.hash = '#/d/' + deck.id;
   }
 
@@ -304,7 +307,10 @@
   var DELETE_DECK_QUESTION = 'Delete this deck and its cards?';
 
   function removeDeck(id, statusEl) {
-    if (Store.deleteDeck(id)) return true;
+    if (Store.deleteDeck(id)) {
+      Analytics.track('item_delete', { item_type: 'deck' });
+      return true;
+    }
     setStatus(statusEl, 'Could not delete: browser storage is blocked.', true);
     return false;
   }
@@ -319,6 +325,7 @@
     if (!updateDeck(id, function (d) {
       d.cards.push({ id: Store.uid(), front: front, back: back, createdAt: nowISO(), fsrs: Flashcards.newCard(new Date()) });
     })) return;
+    Analytics.track('card_change', { action: 'add' });
     $('card-front').value = '';
     $('card-back').value = '';
     setStatus($('deck-status'), 'Card added.', false);
@@ -326,9 +333,9 @@
   }
 
   function deleteCard(id, cardId) {
-    updateDeck(id, function (d) {
+    if (updateDeck(id, function (d) {
       d.cards = d.cards.filter(function (c) { return c.id !== cardId; });
-    });
+    })) Analytics.track('card_change', { action: 'delete' });
     renderDeck(id);
   }
 
@@ -387,7 +394,9 @@
       return;
     }
     if (clean === card[side]) return;
-    updateDeck(id, function (d) { findCard(d, cardId)[side] = clean; });
+    if (updateDeck(id, function (d) { findCard(d, cardId)[side] = clean; })) {
+      Analytics.track('card_change', { action: 'edit', side: side });
+    }
     setStatus($('deck-status'), '', false);
   }
 
@@ -465,6 +474,17 @@
     $('amend-apply').hidden = none;
   }
 
+  // How many cards a set of AI changes updates, adds and deletes (for analytics).
+  function opCounts(ops) {
+    var n = { cards_updated: 0, cards_added: 0, cards_deleted: 0 };
+    ops.forEach(function (op) {
+      if (op.op === 'update') n.cards_updated++;
+      if (op.op === 'add') n.cards_added++;
+      if (op.op === 'delete') n.cards_deleted++;
+    });
+    return n;
+  }
+
   async function askAI(id) {
     var deck = Store.getDeck(id);
     var text = $('amend-instructions').value.trim();
@@ -481,9 +501,11 @@
     try {
       var reply = await LLM.callLLM(Flashcards.buildAmendMessages(deck.cards, text), Flashcards.AMEND_SYSTEM, Store.getSettings());
       amend = { deckId: id, ops: Flashcards.parseOps(reply, deck.cards) };
+      Analytics.track('deck_ai_edit', Object.assign({ outcome: 'proposed', llm_mode: LLM.lastMode() }, opCounts(amend.ops)));
       setStatus(statusEl, '', false);
       renderAmend(id);
     } catch (err) {
+      Analytics.track('llm_error', { feature: 'deck_ai_edit', error_type: Analytics.errorType(err) });
       setStatus(statusEl, (err && err.message) || 'The AI request failed.', true);
     } finally {
       $('amend-send').disabled = false;
@@ -496,6 +518,7 @@
     var count = amend.ops.length;
     var ok = updateDeck(id, function (d) { d.cards = applyChanges(d.cards, amend.ops); });
     if (!ok) return;
+    Analytics.track('deck_ai_edit', Object.assign({ outcome: 'applied' }, opCounts(amend.ops)));
     amend = null;
     $('amend-instructions').value = '';
     setStatus($('amend-status'), 'Applied ' + plural(count, 'change') + '.', false);
@@ -503,6 +526,7 @@
   }
 
   function discardAmend(id) {
+    if (amend) Analytics.track('deck_ai_edit', Object.assign({ outcome: 'discarded' }, opCounts(amend.ops)));
     amend = null;
     setStatus($('amend-status'), '', false);
     renderAmend(id);
@@ -560,7 +584,10 @@
   function renderStudy(id) {
     var deck = Store.getDeck(id);
     if (!deck) return;
-    if (!study || study.deckId !== id) startStudy(id);
+    if (!study || study.deckId !== id) {
+      startStudy(id);
+      Analytics.track('study_start', { due_count: study.total });
+    }
     $('study-back').href = '#/d/' + id;
     $('study-done-back').href = '#/d/' + id;
 
@@ -601,6 +628,8 @@
     renderStudy(study.deckId);
   }
 
+  var CARD_STATES = ['new', 'learning', 'review', 'relearning']; // FSRS state numbers 0-3
+
   // Records a rating with FSRS, saves the deck, and moves to the next card.
   function gradeCard(ratingName) {
     if (!study || !study.revealed) return;
@@ -608,7 +637,9 @@
     var card = deck && study.ids.length ? findCard(deck, study.ids[0]) : null;
     if (!card) { renderStudy(study.deckId); return; }
 
-    card.fsrs = Flashcards.review(card.fsrs, ratingName, new Date(), fcSettings());
+    var stateBefore = CARD_STATES[card.fsrs.state] || 'unknown';
+    var now = new Date();
+    card.fsrs = Flashcards.review(card.fsrs, ratingName, now, fcSettings());
     deck.updatedAt = nowISO();
     if (!Store.putDeck(deck)) {
       setStatus($('study-status'), 'Could not save this rating: browser storage is full or blocked.', true);
@@ -617,6 +648,12 @@
     study.ids.shift();
     study.done++;
     study.revealed = false;
+    Analytics.track('card_review', {
+      rating: String(ratingName).toLowerCase(),
+      card_state: stateBefore,
+      interval_days: Math.round((new Date(card.fsrs.due) - now) / 864e5 * 10) / 10
+    });
+    if (!study.ids.length) Analytics.track('study_complete', { cards_reviewed: study.done });
     setStatus($('study-status'), '', false);
     renderStudy(study.deckId);
   }
@@ -665,7 +702,8 @@
     btn.title = label;
     btn.addEventListener('click', function () {
       item.pinnedAt = item.pinnedAt ? null : nowISO();
-      if (!save(item)) setStatus($('home-flash-status'), 'Could not save: browser storage is full or blocked.', true);
+      if (save(item)) Analytics.track('item_pin', { item_type: item.cards ? 'deck' : 'chat', pinned: !!item.pinnedAt });
+      else setStatus($('home-flash-status'), 'Could not save: browser storage is full or blocked.', true);
       renderHome();
     });
     return btn;
@@ -701,9 +739,8 @@
 
   // Removes the topic from the list. Its flashcard decks are kept.
   function deleteTopic(sessionId) {
-    if (!Store.deleteSession(sessionId)) {
-      setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
-    }
+    if (Store.deleteSession(sessionId)) Analytics.track('item_delete', { item_type: 'chat' });
+    else setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
     renderHome();
   }
 
@@ -840,6 +877,8 @@
     if (sessionIdFromHash() === id) renderSession(id, forceBottom);
   }
 
+  var lastViewHash = null; // the page last reported to analytics
+
   function route() {
     var id = sessionIdFromHash();
     var deck = deckRouteFromHash();
@@ -862,6 +901,12 @@
     };
     Object.keys(show).forEach(function (v) { $(v).hidden = !show[v]; });
     $('session-head').hidden = !id;
+    // The app changes pages without reloading, so each page change is reported (the type only, no ids).
+    // Re-renders of the same page (for example when KaTeX finishes loading) are not page views.
+    if (location.hash !== lastViewHash) {
+      lastViewHash = location.hash;
+      Analytics.track('virtual_page_view', { page_type: id ? 'chat' : deck ? (deck.study ? 'study' : 'deck') : 'home' });
+    }
 
     if (id) renderSession(id, true); // opening a session: start at the latest message
     else if (deck && deck.study) renderStudy(deck.id);
@@ -881,6 +926,14 @@
 
   // ---------- Tutor turns ----------
 
+  // Which tutor command a message is, if any (the skill's commands), as a stable analytics label.
+  function tutorCommand(text) {
+    var t = text.toLowerCase();
+    if (/^resume from:/.test(t)) return 'resume_from';
+    var m = /^(show progress|save state|harder|easier|just tell me)\.?$/.exec(t);
+    return m ? m[1].replace(/ /g, '_') : 'none';
+  }
+
   // Sends one user turn to the LLM with the skill as the system prompt.
   // The user message is saved only after a reply arrives. On failure, the
   // text goes back into the input box and the error shows in the chat.
@@ -896,10 +949,15 @@
     t.error = '';
     renderIfCurrent(id, true); // the user just sent: always show their message
 
+    var sess = Store.getSession(id);
+    var messageNumber = sess.messages.filter(function (m) { return m.role === 'user'; }).length + 1;
+    var mapBefore = Render.latestMap(sess.messages);
+    var sentAt = Date.now();
+    Analytics.track('message_send', { message_number: messageNumber, has_drawing: !!opts.image, command: tutorCommand(clean) });
+
     try {
       var system = await skillReady; // waits if SKILL.md is still loading
       if (!system) throw new Error('The tutoring skill did not load. Check that skill/SKILL.md sits next to index.html.');
-      var sess = Store.getSession(id);
       var history = sess.messages
         .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
         .concat({ role: 'user', content: clean, image: opts.image });
@@ -917,7 +975,16 @@
         throw new Error('The reply arrived, but browser storage is full or blocked, so this session was not saved.');
       }
       t.status = 'idle';
+      Analytics.track('tutor_reply', { message_number: messageNumber, latency_ms: Date.now() - sentAt, llm_mode: LLM.lastMode() });
+      // Learning progress: the tutor's skill map changed (its first appearance ends the diagnostic).
+      var mapAfter = Render.latestMap(sess.messages);
+      var before = mapBefore && mapBefore.percent !== null ? mapBefore.percent : null;
+      var after = mapAfter && mapAfter.percent !== null ? mapAfter.percent : null;
+      if (after !== null && after !== before) {
+        Analytics.track('skill_progress', { progress_percent: after, previous_percent: before === null ? 0 : before, first_map: before === null });
+      }
     } catch (err) {
+      Analytics.track('llm_error', { feature: 'chat', error_type: Analytics.errorType(err) });
       t.status = 'error';
       t.error = (err && err.message) || 'Something went wrong.';
       if (!opts.saveState && !opts.image) t.retry = clean; // give the text back to retry (a drawing is not kept)
@@ -953,6 +1020,7 @@
     var status = $('state-status');
     if (!navigator.clipboard) return setStatus(status, 'Clipboard is unavailable here. Copy the state from the chat by hand.', true);
     navigator.clipboard.writeText(sess.savedState.text).then(function () {
+      Analytics.track('state_copy');
       setStatus(status, 'Copied. Paste it after "resume from:" when you start a new session.', false);
     }, function () {
       setStatus(status, 'The browser blocked clipboard access.', true);
@@ -981,6 +1049,7 @@
       setStatus($('home-status'), 'Could not start a session: browser storage is full or blocked.', true);
       return;
     }
+    Analytics.track('chat_start', { source: resume ? 'resume_state' : 'new_topic', has_drawing: !!image });
     $('home-input').value = '';
     autosize($('home-input'));
     location.hash = '#/s/' + sess.id; // route() renders the session
@@ -1094,6 +1163,7 @@
     setStatus(status, 'Preparing the spreadsheet…', false);
     Export.download(Store.getSessions(), Store.getDecks(), fcSettings())
       .then(function () {
+        Analytics.track('data_export');
         setStatus(status, 'Downloaded.', false);
       })
       .catch(function (err) {
@@ -1143,8 +1213,10 @@
     setStatus(status, 'Testing…', false);
     try {
       var reply = await LLM.testConnection(readSettingsForm());
+      Analytics.track('connection_test', { result: 'success', llm_provider: readSettingsForm().provider });
       setStatus(status, 'Connected. The model replied: ' + reply.trim().slice(0, 40), false);
     } catch (err) {
+      Analytics.track('connection_test', { result: 'error', llm_provider: readSettingsForm().provider, error_type: Analytics.errorType(err) });
       setStatus(status, err.message || 'Connection failed.', true);
     } finally {
       btn.disabled = false;
@@ -1218,7 +1290,9 @@
 
     $('save-state').addEventListener('click', function () {
       var id = sessionIdFromHash();
-      if (id) sendTurn(id, 'save state', { saveState: true });
+      if (!id) return;
+      Analytics.track('state_save');
+      sendTurn(id, 'save state', { saveState: true });
     });
 
     // Draw: the board modal. "Add to chat" puts the drawing above the box; Send sends it with any text.

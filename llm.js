@@ -145,6 +145,9 @@
     return hosted;
   }
 
+  // Which path answered the last successful call: 'hosted' or 'own_key' (reported in analytics).
+  var lastMode = '';
+
   // Tries the hosted model first. If there is none, or it fails, uses your own key from Settings.
   async function callLLM(messages, system, settings, onText) {
     var cfg = await hostedConfig();
@@ -153,12 +156,16 @@
       try {
         // Only the request body goes from here; the Worker adds the URL, model and key.
         var body = hp.request({ baseUrl: '', model: cfg.model, apiKey: '' }, system, messages).body;
-        return await send({ url: 'api/llm', headers: {}, body: body }, hp, onText);
+        var hostedReply = await send({ url: 'api/llm', headers: {}, body: body }, hp, onText);
+        lastMode = 'hosted';
+        return hostedReply;
       } catch (err) {
         if (!(settings || global.Store.getSettings()).apiKey) throw new Error('Hosted model: ' + err.message);
       }
     }
-    return callOwnKey(messages, system, settings, onText);
+    var reply = await callOwnKey(messages, system, settings, onText);
+    lastMode = 'own_key';
+    return reply;
   }
 
   // Your own provider, model and key from Settings.
@@ -202,5 +209,11 @@
     return callOwnKey([{ role: 'user', content: 'Reply with the single word OK.' }], 'Reply briefly.', settings);
   }
 
-  global.LLM = { PROVIDERS: PROVIDERS, callLLM: callLLM, testConnection: testConnection, hostedConfig: hostedConfig };
+  global.LLM = {
+    PROVIDERS: PROVIDERS,
+    callLLM: callLLM,
+    testConnection: testConnection,
+    hostedConfig: hostedConfig,
+    lastMode: function () { return lastMode; }
+  };
 })(window);
