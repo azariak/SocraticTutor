@@ -17,6 +17,7 @@ TODO:
 - Modify LLM in API settings
 - Search
 - Import in settings, better export
+- MD and LateX and maybe HTML in flashcards
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)

@@ -55,6 +55,12 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Thin scrollbars everywhere (page, chat, cards), in the theme's line colour. */
+html, * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
 [hidden] { display: none !important; }
 
 /* Column layout so the footer sits at the bottom even on short pages. */
