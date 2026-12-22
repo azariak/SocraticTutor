@@ -105,7 +105,54 @@
       });
       root.appendChild(p);
     }
+    return renderMath(root);
+  }
+
+  // ---------- Math ----------
+  // KaTeX (loaded in index.html) draws the formulas. It recognises $$...$$ and \[...\] as display
+  // math, and $...$ and \(...\) as inline. A $ must hug its formula, so "costs $5 and $10" stays
+  // plain text. Text nodes are walked, never innerHTML; trust:false stops TeX from running \href etc.
+  // If KaTeX did not load, the TeX stays as plain text.
+  function renderMath(root) {
+    if (!global.katex) return root;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+
+    texts.forEach(function (node) {
+      if (node.parentNode.closest('code, pre')) return;
+      var text = node.nodeValue;
+      var re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g;
+      if (!re.test(text)) return;
+      re.lastIndex = 0;
+
+      var frag = document.createDocumentFragment();
+      var last = 0;
+      var m;
+      while ((m = re.exec(text)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        var display = m[1] !== undefined || m[2] !== undefined;
+        var tex = [m[1], m[2], m[3], m[4]].find(function (g) { return g !== undefined; });
+        var el = document.createElement('span');
+        el.className = display ? 'math math-display' : 'math';
+        try {
+          katex.render(tex, el, { displayMode: display, throwOnError: false, trust: false });
+        } catch (err) {
+          el.textContent = m[0];
+        }
+        frag.appendChild(el);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
     return root;
+  }
+
+  // Sets an element's text (safely) and renders its math. Use this for model and user text.
+  function setText(el, text) {
+    el.textContent = text;
+    return renderMath(el);
   }
 
   function clamp(n) {
@@ -169,6 +216,8 @@
 
   global.Render = {
     renderMarkdown: renderMarkdown,
+    renderMath: renderMath,
+    setText: setText,
     extractSkillMap: extractSkillMap,
     latestMap: latestMap,
     parseProgress: parseProgress

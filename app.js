@@ -64,8 +64,7 @@
     var wrap = document.createElement('div');
     if (role === 'user') {
       wrap.className = 'msg user';
-      wrap.textContent = content;
-      return wrap;
+      return Render.setText(wrap, content);
     }
     wrap.className = 'msg assistant';
     var who = document.createElement('div');
@@ -521,9 +520,9 @@
       return;
     }
 
-    $('study-front').textContent = card.front;
+    Render.setText($('study-front'), card.front);
     // The answer is written into the page only after it is revealed, so it cannot be seen early.
-    $('study-back-text').textContent = study.revealed ? card.back : '';
+    Render.setText($('study-back-text'), study.revealed ? card.back : '');
     $('study-answer').hidden = !study.revealed;
     $('study-show').hidden = study.revealed;
     $('study-grades').hidden = !study.revealed;

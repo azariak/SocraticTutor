@@ -209,6 +209,10 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 }
 .md pre code { background: none; padding: 0; font-size: inherit; }
 
+/* Math (KaTeX). Display formulas get their own line and scroll sideways on phones. */
+.math-display { display: block; margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; }
+.fc-text .math-display { margin: 0.25em 0; }
+
 /* Thinking indicator */
 .thinking {
   display: inline-flex;
