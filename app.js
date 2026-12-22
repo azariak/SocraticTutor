@@ -216,7 +216,7 @@
 
   function renderDecks() {
     var list = $('deck-list');
-    var all = Store.getDecks();
+    var all = pinnedFirst(Store.getDecks());
     var now = new Date();
     list.replaceChildren();
     $('decks-empty').hidden = all.length > 0;
@@ -244,6 +244,11 @@
       a.appendChild(name);
       a.appendChild(meta);
       li.appendChild(a);
+      li.appendChild(pinButton(d, Store.putDeck));
+      li.appendChild(trashButton('Delete deck', DELETE_DECK_QUESTION, function () {
+        removeDeck(d.id, $('home-flash-status'));
+        renderHome();
+      }));
       list.appendChild(li);
     });
   }
@@ -277,13 +282,18 @@
     renderDeck(id);
   }
 
+  // Deleting a deck, from the deck page or its row on Home: the same question and the same removal.
+  var DELETE_DECK_QUESTION = 'Delete this deck and its cards?';
+
+  function removeDeck(id, statusEl) {
+    if (Store.deleteDeck(id)) return true;
+    setStatus(statusEl, 'Could not delete: browser storage is blocked.', true);
+    return false;
+  }
+
   function onDeleteDeck(id) {
-    askConfirm($('deck-delete'), 'Delete this deck and its cards?', 'Delete', function () {
-      if (!Store.deleteDeck(id)) {
-        setStatus($('deck-status'), 'Could not delete: browser storage is blocked.', true);
-        return;
-      }
-      location.hash = '#/';
+    askConfirm($('deck-delete'), DELETE_DECK_QUESTION, 'Delete', function () {
+      if (removeDeck(id, $('deck-status'))) location.hash = '#/';
     });
   }
 
@@ -619,13 +629,37 @@
     return a;
   }
 
-  // The trash icon on a past-topic row. Clicking it opens a confirm dialog first.
-  function trashButton(sessionId) {
-    var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
+  // Home order: pinned items first, in the order they were pinned (the latest at the bottom of the pins),
+  // then the rest in the order given (newest first).
+  function pinnedFirst(items) {
+    var pinned = items.filter(function (x) { return x.pinnedAt; })
+      .sort(function (a, b) { return String(a.pinnedAt).localeCompare(String(b.pinnedAt)); });
+    return pinned.concat(items.filter(function (x) { return !x.pinnedAt; }));
+  }
+
+  // The pin icon on a home row (a topic or a deck). It toggles pinnedAt and saves the item with save().
+  // updatedAt is left alone, so an unpinned item goes back to its usual place.
+  function pinButton(item, save) {
+    var btn = $('pin-btn').content.firstElementChild.cloneNode(true);
+    var label = item.pinnedAt ? 'Unpin' : 'Pin to top';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', item.pinnedAt ? 'true' : 'false');
+    btn.title = label;
     btn.addEventListener('click', function () {
-      askConfirm(btn, 'Delete this topic? Its flashcard decks are kept.', 'Delete', function () {
-        deleteTopic(sessionId);
-      });
+      item.pinnedAt = item.pinnedAt ? null : nowISO();
+      if (!save(item)) setStatus($('home-flash-status'), 'Could not save: browser storage is full or blocked.', true);
+      renderHome();
+    });
+    return btn;
+  }
+
+  // The trash icon on a home row (a topic or a deck). Clicking it asks to confirm, then runs onDelete.
+  function trashButton(label, question, onDelete) {
+    var btn = $('trash-btn').content.firstElementChild.cloneNode(true);
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.addEventListener('click', function () {
+      askConfirm(btn, question, 'Delete', onDelete);
     });
     return btn;
   }
@@ -664,7 +698,7 @@
   function renderHome() {
     var list = $('history-list');
     list.replaceChildren();
-    var sessions = Store.getSessions();
+    var sessions = pinnedFirst(Store.getSessions());
     $('history-empty').hidden = sessions.length > 0;
 
     // Only the latest few, with a toggle once there are more.
@@ -695,9 +729,12 @@
       a.appendChild(topic);
       a.appendChild(meta);
       li.appendChild(a);
+      li.appendChild(pinButton(s, Store.putSession));
       li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : ''));
       li.appendChild(flashcardButton(s.id));
-      li.appendChild(trashButton(s.id));
+      li.appendChild(trashButton('Delete topic', 'Delete this topic? Its flashcard decks are kept.', function () {
+        deleteTopic(s.id);
+      }));
       list.appendChild(li);
     });
     renderDecks();

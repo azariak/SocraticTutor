@@ -23,7 +23,7 @@ TODO:
 - Imrpove autoscroll
 - Rewrite all AI generated text
 - Update preview image
-- Pin chats/flashcards to top
+- Reconfigure whiteboard darl/light mode, pther settings
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -57,7 +57,8 @@ set a spending limit with your provider too. Messages to the site's model pass t
 - **Past topics:** saved chats you can reopen; the latest few show, with "Show all".
 - **Skill map icon:** opens a topic's map; its percentage shows beneath the icon.
 - **Save and resume state:** copy a saved state to resume a topic in a new chat.
-- **Delete topics:** trash icon with a confirm popover; decks made from a topic are kept.
+- **Delete topics and decks:** trash icon on each Home row, with a confirm popover; deleting a topic keeps its decks.
+- **Pin:** the pin icon keeps a topic or deck at the top of Home, in the order pinned; the rest stay newest first.
 - **Flashcards from chats:** the LLM turns a conversation into a deck of cards.
 - **Decks:** create from scratch, rename, add cards, edit card text in place, delete cards.
 - **Modify with AI:** describe changes to a deck, preview them, then apply. Edited and untouched cards keep their review history.
