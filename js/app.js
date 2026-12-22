@@ -435,16 +435,25 @@
     return wrap;
   }
 
-  function cardItem(card) {
+  // number: the card's position in the deck, also sent to the AI so "card 3" means the same card to both.
+  function cardItem(card, number) {
     var li = document.createElement('li');
     li.className = 'card-item';
     li.dataset.card = card.id;
-    li.appendChild(cardField(card, 'front', 'front'));
-    li.appendChild(cardField(card, 'back', 'back'));
+    var num = document.createElement('span');
+    num.className = 'card-num';
+    num.textContent = number;
+    num.setAttribute('aria-hidden', 'true'); // the list is an <ol>, so screen readers already count
+    var body = document.createElement('div');
+    body.className = 'card-body';
+    body.appendChild(cardField(card, 'front', 'front'));
+    body.appendChild(cardField(card, 'back', 'back'));
     var row = document.createElement('div');
     row.className = 'card-row-actions';
     row.appendChild(actionButton('Delete', 'delete'));
-    li.appendChild(row);
+    body.appendChild(row);
+    li.appendChild(num);
+    li.appendChild(body);
     return li;
   }
 
@@ -484,7 +493,7 @@
 
     var list = $('card-list');
     list.replaceChildren();
-    deck.cards.forEach(function (card) { list.appendChild(cardItem(card)); });
+    deck.cards.forEach(function (card, i) { list.appendChild(cardItem(card, i + 1)); });
     list.querySelectorAll('.card-input').forEach(autosize);
 
     renderAmend(id);
@@ -516,14 +525,18 @@
     return out;
   }
 
-  // One line per proposed change, for the preview.
+  // One line per proposed change, for the preview. Existing cards show their number from the deck page.
   function describeOp(op, cards) {
     if (op.op === 'add') return 'Add · ' + op.front;
-    var old = findCard({ cards: cards }, op.id);
-    if (op.op === 'delete') return 'Delete · ' + (old ? old.front : '');
-    return 'Edit · ' + (old ? old.front : '') + ' → ' + op.front;
+    var i = cards.findIndex(function (c) { return c.id === op.id; });
+    var old = cards[i];
+    var label = ' #' + (i + 1) + ' · ';
+    if (op.op === 'delete') return 'Delete' + label + (old ? old.front : '');
+    return 'Edit' + label + (old ? old.front : '') + ' → ' + op.front;
   }
 
+  // The proposed changes, each with a checkbox (all ticked to start) and one on top for all of them.
+  // Only ticked changes are applied.
   function renderAmend(id) {
     var show = !!amend && amend.deckId === id;
     $('amend-preview').hidden = !show;
@@ -531,14 +544,43 @@
     var deck = Store.getDeck(id);
     var list = $('amend-list');
     list.replaceChildren();
-    amend.ops.forEach(function (op) {
+    amend.ops.forEach(function (op, i) {
       var li = document.createElement('li');
-      li.textContent = describeOp(op, deck.cards);
+      var label = document.createElement('label');
+      label.className = 'amend-item';
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = amend.picked[i];
+      box.addEventListener('change', function () {
+        amend.picked[i] = box.checked;
+        updateAmendPicks();
+      });
+      var text = document.createElement('span');
+      text.textContent = describeOp(op, deck.cards);
+      label.appendChild(box);
+      label.appendChild(text);
+      li.appendChild(label);
       list.appendChild(li);
     });
     var none = !amend.ops.length;
     $('amend-none').hidden = !none;
+    $('amend-all-row').hidden = amend.ops.length < 2;
     $('amend-apply').hidden = none;
+    updateAmendPicks();
+  }
+
+  // Keeps the "all" checkbox and the Apply button in step with the ticked changes.
+  function updateAmendPicks() {
+    var n = amend.picked.filter(Boolean).length;
+    var all = $('amend-all');
+    all.checked = n === amend.ops.length;
+    all.indeterminate = n > 0 && n < amend.ops.length;
+    $('amend-apply').disabled = n === 0;
+    $('amend-apply').textContent = n === amend.ops.length ? 'Apply changes' : 'Apply ' + plural(n, 'change');
+  }
+
+  function pickedOps() {
+    return amend.ops.filter(function (op, i) { return amend.picked[i]; });
   }
 
   // How many cards a set of AI changes updates, adds and deletes (for analytics).
@@ -569,7 +611,8 @@
     setStatus(statusEl, '', false);
     try {
       var reply = await LLM.callLLM(Flashcards.buildAmendMessages(deck.cards, text), Flashcards.AMEND_SYSTEM, Store.getSettings());
-      amend = { deckId: id, ops: Flashcards.parseOps(reply, deck.cards) };
+      var ops = Flashcards.parseOps(reply, deck.cards);
+      amend = { deckId: id, ops: ops, picked: ops.map(function () { return true; }) };
       Analytics.track('deck_ai_edit', Object.assign({ outcome: 'proposed', llm_mode: LLM.lastMode() }, opCounts(amend.ops)));
       setStatus(statusEl, '', false);
       renderAmend(id);
@@ -585,10 +628,12 @@
   function applyAmend() {
     if (!amend) return;
     var id = amend.deckId;
-    var count = amend.ops.length;
-    var ok = updateDeck(id, function (d) { d.cards = applyChanges(d.cards, amend.ops); });
+    var ops = pickedOps();
+    var count = ops.length;
+    if (!count) return;
+    var ok = updateDeck(id, function (d) { d.cards = applyChanges(d.cards, ops); });
     if (!ok) return;
-    Analytics.track('deck_ai_edit', Object.assign({ outcome: 'applied' }, opCounts(amend.ops)));
+    Analytics.track('deck_ai_edit', Object.assign({ outcome: 'applied' }, opCounts(ops)));
     amend = null;
     $('amend-instructions').value = '';
     setStatus($('amend-status'), 'Applied ' + plural(count, 'change') + '.', false);
@@ -1572,6 +1617,11 @@
       if (id) askAI(id);
     });
     $('amend-apply').addEventListener('click', applyAmend);
+    $('amend-all').addEventListener('change', function (e) {
+      if (!amend) return;
+      amend.picked = amend.ops.map(function () { return e.target.checked; });
+      renderAmend(amend.deckId);
+    });
     $('amend-discard').addEventListener('click', function () {
       var id = currentDeckId();
       if (id) discardAmend(id);

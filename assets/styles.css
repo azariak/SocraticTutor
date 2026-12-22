@@ -564,9 +564,23 @@ main.wrap { max-width: 960px; }
   padding: 0;
 }
 .card-item {
+  display: flex;
+  gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
+/* Card number: lines up with the front's first line. */
+.card-num {
+  flex: 0 0 auto;
+  min-width: 1.6em;
+  padding-top: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.card-body { flex: 1; min-width: 0; }
 /* Card text is edited in place, like the deck name: plain until hovered or focused. */
 .card-input {
   display: block;
@@ -631,6 +645,9 @@ main.wrap { max-width: 960px; }
 #amend-panel { margin-top: 12px; }
 .amend-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .amend-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.amend-item { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.amend-item input { flex: 0 0 auto; margin: 3px 0 0; accent-color: var(--focus); cursor: pointer; }
+.amend-all { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .card-form .field textarea,
 #amend-panel .field textarea {
   font: inherit;

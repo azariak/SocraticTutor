@@ -65,12 +65,14 @@
     '{"op": "update", "id": "<existing id>", "front": "...", "back": "..."} to change a card; ' +
     '{"op": "delete", "id": "<existing id>"} to remove a card; ' +
     '{"op": "add", "front": "...", "back": "..."} to add a card. ' +
-    'Only use ids that appear in the deck. Leave out cards the request does not affect. ' +
+    'Only use ids that appear in the deck. Each card also has a "number", the position the user sees it at; ' +
+    'when the request says "card 3", it means the card whose number is 3, but changes always name cards by id. ' +
+    'Leave out cards the request does not affect. ' +
     'Keep the text plain: no HTML tags and no Markdown.';
 
-  // The deck (ids, fronts, backs) and the user's instructions, as one request.
+  // The deck (numbers as shown on the deck page, ids, fronts, backs) and the user's instructions, as one request.
   function buildAmendMessages(cards, instructions) {
-    var deck = cards.map(function (c) { return { id: c.id, front: c.front, back: c.back }; });
+    var deck = cards.map(function (c, i) { return { number: i + 1, id: c.id, front: c.front, back: c.back }; });
     return [{
       role: 'user',
       content: 'Here is my flashcard deck as JSON:\n' + JSON.stringify(deck, null, 1) +
