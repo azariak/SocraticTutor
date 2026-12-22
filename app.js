@@ -218,7 +218,6 @@
 
   // ---------- Flashcards: one deck ----------
 
-  var deleteArmedFor = null; // deck id whose "Delete deck" was clicked once; a second click deletes it
   var study = null;          // { deckId, ids: cards still to review, total, done, revealed }
   var amend = null;          // { deckId, ops }: changes the AI proposed, waiting for Apply or Discard
 
@@ -247,16 +246,13 @@
   }
 
   function onDeleteDeck(id) {
-    if (deleteArmedFor !== id) { // first click: ask for a second one
-      deleteArmedFor = id;
-      renderDeck(id);
-      return;
-    }
-    if (!Store.deleteDeck(id)) {
-      setStatus($('deck-status'), 'Could not delete: browser storage is blocked.', true);
-      return;
-    }
-    location.hash = '#/';
+    askConfirm($('deck-delete'), 'Delete this deck and its cards?', 'Delete', function () {
+      if (!Store.deleteDeck(id)) {
+        setStatus($('deck-status'), 'Could not delete: browser storage is blocked.', true);
+        return;
+      }
+      location.hash = '#/';
+    });
   }
 
   function addCard(id, front, back) {
@@ -348,9 +344,6 @@
     studyLink.href = '#/d/' + id + '/study';
     studyLink.textContent = due ? 'Study · ' + due + ' due' : 'Study';
 
-    var armed = deleteArmedFor === id;
-    $('deck-delete').textContent = armed ? 'Yes, delete this deck' : 'Delete deck';
-    $('deck-delete').classList.toggle('armed', armed);
     $('deck-empty').hidden = deck.cards.length > 0;
 
     var list = $('card-list');

@@ -460,7 +460,6 @@ main.wrap { max-width: 960px; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .confirm-actions .btn { padding: 4px 10px; font-size: 13px; }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--bg); font-weight: 600; }
-.btn.quiet.danger.armed { color: var(--accent-fg); background: var(--danger); border-color: var(--danger); }
 
 .card-list {
   list-style: none;
