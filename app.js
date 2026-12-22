@@ -1116,6 +1116,18 @@
       });
     });
     $('board-cancel').addEventListener('click', function () { $('board').close(); });
+    // A click that starts and ends on the dimmed backdrop closes the board. A resize drag that ends
+    // outside the box does not, because it started on the board's corner.
+    var board = $('board');
+    function outsideBoard(e) {
+      var r = board.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    }
+    var pressedOutside = false;
+    board.addEventListener('pointerdown', function (e) { pressedOutside = outsideBoard(e); });
+    board.addEventListener('click', function (e) {
+      if (pressedOutside && outsideBoard(e)) board.close();
+    });
     $('board-add').addEventListener('click', function () {
       var status = $('board-status');
       Board.toDataURL().then(function (image) {
