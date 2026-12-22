@@ -71,7 +71,24 @@
         img.className = 'msg-image';
         wrap.appendChild(img);
       }
-      if (content) wrap.appendChild(Render.setText(document.createElement('div'), content));
+      if (content) {
+        var body = Render.setText(document.createElement('div'), content);
+        wrap.appendChild(body);
+        if (content.length > 280) { // long message: start collapsed, with an arrow to expand
+          body.classList.add('clamped');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'msg-expand';
+          btn.textContent = '▼';
+          btn.setAttribute('aria-label', 'Expand message');
+          btn.addEventListener('click', function () {
+            var collapsed = body.classList.toggle('clamped');
+            btn.textContent = collapsed ? '▼' : '▲';
+            btn.setAttribute('aria-label', collapsed ? 'Expand message' : 'Collapse message');
+          });
+          wrap.appendChild(btn);
+        }
+      }
       return wrap;
     }
     wrap.className = 'msg assistant';
@@ -684,15 +701,30 @@
     return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120;
   }
 
+  // Page position of your latest message (Infinity if there is none).
+  function lastUserTop() {
+    var users = document.querySelectorAll('#session-log .msg.user');
+    var last = users[users.length - 1];
+    return last ? last.getBoundingClientRect().top + window.scrollY : Infinity;
+  }
+
+  // Height of the sticky top bar and session bar, plus a little room.
+  function coveredHeight() {
+    var head = document.querySelector('.session-head');
+    return document.querySelector('.topbar').offsetHeight + (head ? head.offsetHeight : 0) + 12;
+  }
+
+
   function renderSession(id, forceBottom) {
     var sess = Store.getSession(id);
     if (!sess) {
       location.hash = '#/';
       return;
     }
-    var stick = forceBottom || nearBottom();
     var t = turn(id);
     var busy = t.status === 'sending';
+    // Follow the reply while it is in progress and you have not scrolled up above your message.
+    var stick = forceBottom || nearBottom() || (busy && window.scrollY >= lastUserTop() - coveredHeight() - 40);
     var input = $('session-input');
 
     $('session-title').textContent = sess.topic;
@@ -734,7 +766,11 @@
       setStatus($('state-status'), '', false);
     }
 
-    if (stick) window.scrollTo(0, document.documentElement.scrollHeight);
+    // Follow the reply only while the reader is already near the bottom, and glide rather than jump.
+    if (stick) {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    }
   }
 
   function renderIfCurrent(id, forceBottom) {

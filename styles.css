@@ -125,6 +125,24 @@ a { color: var(--accent); }
 .dock .composer { margin-top: 0; }
 body:has(#view-session:not([hidden])) .foot { display: none; }
 body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
+/* In a chat the box stays at the bottom of the screen. main, the session view and the chat each fill
+   the height left under the header and session bar, so a short chat fits the screen exactly: there is
+   nothing to scroll, and the first message is never pushed under the session bar. */
+body:has(#view-session:not([hidden])) main { display: flex; flex-direction: column; }
+#view-session { flex: 1; display: flex; flex-direction: column; }
+#view-session .chat { flex: 1; display: flex; flex-direction: column; width: 100%; }
+#view-session .chat-log { flex: 1 0 auto; }
+/* Long messages from you collapse to a few lines; the arrow expands them. */
+.msg.user .clamped { max-height: 7em; overflow: hidden; }
+.msg-expand {
+  display: block;
+  margin: 4px 0 0 auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
 
 .topbar-inner {
   max-width: none; /* full width: brand at the far left, buttons at the far right */
@@ -160,10 +178,12 @@ body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
 
 /* Home: the text box sits at a fixed height near the middle of the screen, so
    showing more past topics only adds rows below it instead of moving it. */
-#view-home { padding-top: max(20px, 28vh); }
+#view-home { padding-top: max(12px, 28vh); }
 
 main { flex: 1; width: 100%; padding-bottom: 32px; }
-.view { padding-top: 20px; }
+.view { padding-top: 12px; }
+/* The chat's status lines (state saved, flashcards made) take no room until they have a message. */
+#view-session .chat > .status:empty { display: none; }
 
 /* Chat */
 .chat-log {

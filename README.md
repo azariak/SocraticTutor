@@ -20,6 +20,7 @@ TODO:
 - MD and LateX and maybe HTML in flashcards
 - Move conversation responses to top?
 - Fix Latex rendering in flashcard editor
+- Imrpove autoscroll
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
