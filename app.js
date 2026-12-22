@@ -954,6 +954,25 @@
     setStatus($('fc-status'), 'Reset to the default settings.', false);
   }
 
+  // ---------- Settings: export ----------
+
+  function exportSpreadsheet() {
+    var btn = $('export-btn');
+    var status = $('export-status');
+    btn.disabled = true;
+    setStatus(status, 'Preparing the spreadsheet…', false);
+    Export.download(Store.getSessions(), Store.getDecks(), fcSettings())
+      .then(function () {
+        setStatus(status, 'Downloaded.', false);
+      })
+      .catch(function (err) {
+        setStatus(status, (err && err.message) || 'Export failed.', true);
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  }
+
   // Right-hand sidebars (Settings, About). One is open at a time.
   var DRAWER_OPENERS = { settings: 'settings-open', about: 'about-open' };
 
@@ -1121,6 +1140,7 @@
     $('fc-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
     $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
     $('fc-reset').addEventListener('click', resetFlashcardSettings);
+    $('export-btn').addEventListener('click', exportSpreadsheet);
 
     $('set-provider').addEventListener('change', onProviderChange);
     $('settings-form').addEventListener('input', persistSettings);

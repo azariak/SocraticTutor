@@ -321,6 +321,17 @@
         </div>
       </details>
     </form>
+
+    <div class="drawer-body">
+      <details class="section">
+        <summary class="subhead">Export</summary>
+        <p class="help">Downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card with its review state), and Info (counts and your flashcard settings).</p>
+        <div class="actions">
+          <button type="button" class="btn" id="export-btn">Download spreadsheet</button>
+          <p id="export-status" class="status" role="status"></p>
+        </div>
+      </details>
+    </div>
   </aside>
 
   <!-- About: a second sidebar, opened from the footer -->
@@ -412,6 +423,7 @@
   <script src="llm.js"></script>
   <script src="vendor/ts-fsrs.umd.js"></script>
   <script src="flashcards.js"></script>
+  <script src="export.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
