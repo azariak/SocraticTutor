@@ -92,7 +92,15 @@ Imagine an experiment. You dry some soil and weigh it: 90 kg. You plant a small 
       cards: [
         { front: 'What does a plant take in for photosynthesis?', back: 'Carbon dioxide and water, with light energy.' },
         { front: 'What does photosynthesis produce?', back: 'Glucose (sugar) and oxygen.' },
-        { front: 'What is the balanced equation for photosynthesis?', back: '$6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$, with light energy driving it.' }
+        { front: 'What is the balanced equation for photosynthesis?', back: '$6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$, with light energy driving it.' },
+        { front: 'Where does most of a tree\'s mass come from?', back: 'Carbon dioxide from the air, built into sugars and then wood. Very little comes from the soil.' },
+        { front: 'Where in a plant cell does photosynthesis happen?', back: 'In the chloroplasts, mostly in the mesophyll cells of the leaf.' },
+        { front: 'Why are most leaves green?', back: 'Chlorophyll absorbs mostly red and blue light and reflects green.' },
+        { front: 'Where does the oxygen released by photosynthesis come from?', back: 'From water, which is split in the light-dependent reactions.' },
+        { front: 'What do the light-dependent reactions make for the Calvin cycle?', back: 'ATP and NADPH, the energy and electrons used to build sugar.' },
+        { front: 'What does the Calvin cycle do?', back: 'It uses ATP and NADPH to fix carbon dioxide into sugar, helped by the enzyme RuBisCO.' },
+        { front: 'Name three factors that limit the rate of photosynthesis.', back: 'Light intensity, carbon dioxide concentration and temperature.' },
+        { front: 'What does a plant do with the glucose it makes?', back: 'Uses it for energy in respiration, stores it as starch, and builds cellulose for cell walls.' }
       ].map(function (c) {
         return { id: Store.uid(), front: c.front, back: c.back, createdAt: t, fsrs: Flashcards.newCard(now) };
       })
