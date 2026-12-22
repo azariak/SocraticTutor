@@ -559,10 +559,49 @@ main.wrap { max-width: 960px; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.card-input.front { font-weight: 600; }
-.card-input.back { color: var(--muted); }
+.card-input.front, .card-field.front .card-view { font-weight: 600; }
+.card-input.back, .card-field.back .card-view { color: var(--muted); }
 .card-input:hover { border-color: var(--line); }
 .card-input:focus { border-color: var(--focus); background: var(--surface); outline: none; }
+/* Rendered card text (Markdown + math). Same box as the text box, so switching does not shift the page. */
+.card-field { position: relative; }
+.card-view {
+  margin: 0 0 0 -7px;
+  padding: 4px 6px;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.card-view .md code, .card-view .md pre { font-weight: 400; }
+.card-field[data-mode="view"] .card-view:hover { border-color: var(--line); }
+.card-view:focus { outline: none; }
+.card-field[data-mode="view"] .card-view:focus-visible { border-color: var(--focus); }
+/* Editing: room at the bottom for the view toggle in the corner. */
+.card-field[data-mode="rich"] .card-view,
+.card-field[data-mode="text"] .card-input {
+  border-color: var(--focus);
+  background: var(--surface);
+  padding-bottom: 30px;
+}
+.card-mode {
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.card-mode input { margin: 0; width: 13px; height: 13px; accent-color: var(--focus); cursor: pointer; }
+.card-mode:hover { color: var(--fg); }
+.card-field:not([data-mode="view"]) .card-mode { display: inline-flex; }
 .card-row-actions { display: flex; gap: 8px; margin-top: 6px; }
 #amend-panel { margin-top: 12px; }
 .amend-list { list-style: none; margin: 0 0 12px; padding: 0; }

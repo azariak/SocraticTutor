@@ -349,24 +349,90 @@
     return b;
   }
 
-  // A card's front and back are always editable in place, like the deck name.
-  // Changes save when the field loses focus. Enter saves; Shift+Enter adds a line.
+  // A card's front and back show rendered Markdown and math, and turn into a text box when clicked.
+  // While editing, a small toggle in the box's bottom-right corner switches between the raw text
+  // and a rendered preview. Changes save when focus leaves the field. Enter saves; Shift+Enter adds a line.
+  // data-mode on the wrapper: 'view' (not editing), 'text' (editing raw text), 'rich' (editing, preview shown).
   function cardField(card, side, cls) {
+    var label = side === 'front' ? 'Card front' : 'Card back';
+    var wrap = document.createElement('div');
+    wrap.className = 'card-field ' + cls;
+    wrap.dataset.mode = 'view';
+
+    var view = document.createElement('div');
+    view.className = 'card-view';
+    view.tabIndex = 0;
+    view.setAttribute('role', 'button');
+    view.setAttribute('aria-label', label + ', click to edit');
+
     var ta = document.createElement('textarea');
     ta.className = 'card-input ' + cls;
     ta.rows = 1;
     ta.maxLength = 1000;
     ta.value = card[side];
-    ta.setAttribute('aria-label', side === 'front' ? 'Card front' : 'Card back');
+    ta.setAttribute('aria-label', label);
+
+    var toggle = document.createElement('label');
+    toggle.className = 'card-mode';
+    toggle.title = 'Show rendered Markdown and math';
+    var check = document.createElement('input');
+    check.type = 'checkbox';
+    toggle.appendChild(check);
+    toggle.appendChild(document.createTextNode('Rich text'));
+
+    function draw(text) {
+      view.textContent = '';
+      view.appendChild(Render.renderMarkdown(text));
+    }
+
+    // Moves focus before hiding anything, so focus never leaves the field while switching views.
+    function setMode(mode) {
+      wrap.dataset.mode = mode;
+      check.checked = mode === 'rich';
+      if (mode === 'text') {
+        ta.hidden = false;
+        ta.focus();
+        view.hidden = true;
+        autosize(ta);
+      } else {
+        draw(mode === 'rich' ? ta.value : Flashcards.cleanText(ta.value) || card[side]);
+        view.hidden = false;
+        if (mode === 'rich') view.focus();
+        ta.hidden = true;
+      }
+    }
+
+    function finish() {
+      if (wrap.dataset.mode === 'view') return;
+      setMode('view');
+      saveCardText(card.id, side, ta.value);
+    }
+
+    view.addEventListener('click', function () { if (wrap.dataset.mode !== 'text') setMode('text'); });
+    view.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setMode('text');
+      }
+    });
     ta.addEventListener('input', function () { autosize(ta); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        ta.blur(); // blur fires the change event below
+        finish();
       }
     });
-    ta.addEventListener('change', function () { saveCardText(card.id, side, ta.value); });
-    return ta;
+    toggle.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep focus in the field
+    check.addEventListener('change', function () { setMode(check.checked ? 'rich' : 'text'); });
+    wrap.addEventListener('focusout', function (e) {
+      if (!wrap.contains(e.relatedTarget)) finish();
+    });
+
+    wrap.appendChild(view);
+    wrap.appendChild(ta);
+    wrap.appendChild(toggle);
+    setMode('view');
+    return wrap;
   }
 
   function cardItem(card) {
@@ -497,8 +563,10 @@
     }
     amend = null;
     renderAmend(id);
-    $('amend-send').disabled = true;
-    setStatus(statusEl, 'Asking the AI…', false);
+    var sendBtn = $('amend-send');
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Asking the AI…'; // the button itself shows the wait
+    setStatus(statusEl, '', false);
     try {
       var reply = await LLM.callLLM(Flashcards.buildAmendMessages(deck.cards, text), Flashcards.AMEND_SYSTEM, Store.getSettings());
       amend = { deckId: id, ops: Flashcards.parseOps(reply, deck.cards) };
@@ -509,7 +577,8 @@
       Analytics.track('llm_error', { feature: 'deck_ai_edit', error_type: Analytics.errorType(err) });
       setStatus(statusEl, (err && err.message) || 'The AI request failed.', true);
     } finally {
-      $('amend-send').disabled = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Ask AI';
     }
   }
 
