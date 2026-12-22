@@ -251,6 +251,24 @@
       }));
       list.appendChild(li);
     });
+    fitHomeLists();
+  }
+
+  // On wide screens (lists side by side), a list longer than the screen ("Show all") scrolls inside its
+  // own box instead of making the page scroll: its height is capped so the list, its Show fewer button
+  // and the footer fit on screen. Phones stack the lists, so there the page scrolls as usual.
+  function fitHomeLists() {
+    var lists = [$('history-list'), $('deck-list')];
+    lists.forEach(function (list) { list.style.maxHeight = ''; });
+    if ($('view-home').hidden || !window.matchMedia('(min-width: 760px)').matches) return;
+    var docH = document.documentElement.scrollHeight;
+    var below = docH - (document.querySelector('.home-lists').getBoundingClientRect().bottom + window.scrollY);
+    lists.forEach(function (list) {
+      var more = list.parentElement.querySelector('.more');
+      var moreH = more && !more.hidden ? more.offsetHeight + 6 : 0; // 6px: its top margin
+      var room = window.innerHeight - (list.getBoundingClientRect().top + window.scrollY) - moreH - below;
+      if (list.scrollHeight > room) list.style.maxHeight = Math.max(room, 160) + 'px';
+    });
   }
 
   // ---------- Flashcards: one deck ----------
@@ -1167,6 +1185,7 @@
 
   function init() {
     Examples.seed(); // when there are no chats or decks: an example chat and deck
+    window.addEventListener('resize', fitHomeLists);
     var phone = window.matchMedia('(max-width: 480px)');
     fitPlaceholders(phone.matches);
     phone.addEventListener('change', function (e) { fitPlaceholders(e.matches); });
