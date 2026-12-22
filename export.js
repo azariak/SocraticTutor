@@ -25,11 +25,13 @@
     });
   }
 
+  // One row per message. Each conversation has a number, and every row repeats its topic and start
+  // time, so the sheet can be filtered or sorted by conversation without losing context.
   function conversationRows(sessions) {
-    var rows = [['Topic', 'Role', 'Message', 'Time']];
-    sessions.forEach(function (s) {
-      s.messages.forEach(function (m) {
-        rows.push([s.topic, m.role, m.content, m.at || '']);
+    var rows = [['Conversation', 'Topic', 'Started', 'Message #', 'Role', 'Message', 'Time']];
+    sessions.forEach(function (s, i) {
+      s.messages.forEach(function (m, j) {
+        rows.push([i + 1, s.topic, s.createdAt || '', j + 1, m.role, m.content, m.at || '']);
       });
     });
     return rows;
@@ -83,15 +85,17 @@
 
   function buildWorkbook(XLSX, sessions, decks, settings, now) {
     var wb = XLSX.utils.book_new();
+    // Each sheet: name, rows, column widths in characters, and whether its header row gets filter buttons.
     var sheets = [
-      ['Conversations', conversationRows(sessions), [24, 10, 80, 24]],
-      ['Decks', deckRows(decks), [24, 40, 40, 12, 10, 10, 24, 24, 16, 12]],
-      ['Info', infoRows(sessions, decks, settings, now), [28, 40]]
+      { name: 'Conversations', rows: conversationRows(sessions), widths: [14, 24, 22, 11, 10, 80, 24], filter: true },
+      { name: 'Decks', rows: deckRows(decks), widths: [24, 40, 40, 12, 10, 10, 24, 24, 16, 12], filter: true },
+      { name: 'Info', rows: infoRows(sessions, decks, settings, now), widths: [28, 40], filter: false }
     ];
     sheets.forEach(function (s) {
-      var ws = XLSX.utils.aoa_to_sheet(s[1]);
-      ws['!cols'] = s[2].map(function (w) { return { wch: w }; });
-      XLSX.utils.book_append_sheet(wb, ws, s[0]);
+      var ws = XLSX.utils.aoa_to_sheet(s.rows);
+      ws['!cols'] = s.widths.map(function (w) { return { wch: w }; });
+      if (s.filter) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: s.rows.length - 1, c: s.widths.length - 1 } }) };
+      XLSX.utils.book_append_sheet(wb, ws, s.name);
     });
     return wb;
   }
