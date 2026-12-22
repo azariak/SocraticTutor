@@ -53,6 +53,14 @@
     input.addEventListener('input', function () { autosize(input); });
   }
 
+  // On phones the text boxes show a shorter example (data-short-placeholder), so it fits beside the buttons.
+  function fitPlaceholders(narrow) {
+    document.querySelectorAll('[data-short-placeholder]').forEach(function (el) {
+      el.dataset.longPlaceholder = el.dataset.longPlaceholder || el.placeholder;
+      el.placeholder = narrow ? el.dataset.shortPlaceholder : el.dataset.longPlaceholder;
+    });
+  }
+
   function setStatus(el, message, isError) {
     el.className = 'status' + (isError ? ' err' : '');
     el.textContent = message;
@@ -1122,6 +1130,9 @@
 
   function init() {
     Examples.seed(); // when there are no chats or decks: an example chat and deck
+    var phone = window.matchMedia('(max-width: 480px)');
+    fitPlaceholders(phone.matches);
+    phone.addEventListener('change', function (e) { fitPlaceholders(e.matches); });
     // On the hosted site, say that no key is needed and when your own key is used.
     LLM.hostedConfig().then(function (c) {
       if (!c) return;

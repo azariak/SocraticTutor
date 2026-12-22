@@ -22,6 +22,7 @@ TODO:
 - Fix Latex rendering in flashcard editor
 - Imrpove autoscroll
 - Rewrite all AI generated text
+- Update preview image
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
