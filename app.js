@@ -1078,6 +1078,9 @@
     });
 
     skillReady = loadSkill();
+    // KaTeX loads with defer, so the first draw may show raw TeX. Redraw the current page once it arrives.
+    var katexScript = document.querySelector('script[src*="katex"]');
+    if (katexScript) katexScript.addEventListener('load', route);
     window.addEventListener('hashchange', route);
     route();
   }
