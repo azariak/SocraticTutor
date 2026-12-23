@@ -435,7 +435,9 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;      /* one line, cut off with "…"; the full name is the hover tooltip */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Title lines up with the logo; buttons line up under the settings icon
    (the 8px matches the space around the icon inside its 36px button). */
@@ -524,9 +526,10 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 }
 .home-search input:focus { outline: none; border-color: var(--accent); }
 /* Past topics and Flashcards sit side by side on wide screens, stacked on phones. */
-.home-lists { display: grid; gap: 0 40px; }
+/* minmax(0, 1fr): a long name never widens a column; it is cut off with "…" instead. */
+.home-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; }
 @media (min-width: 760px) {
-  .home-lists { grid-template-columns: 1fr 1fr; } /* rows stretch: both sections are the same height */
+  .home-lists { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } /* rows stretch: both sections are the same height */
 }
 /* Heading row: the label on the left, an optional action (New deck) on the right. */
 .history-head {
@@ -577,7 +580,8 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   text-decoration: none;
 }
 .history-item:hover .h-topic { text-decoration: underline; }
-.h-topic { font-size: 14px; }
+/* Names show on one line, cut off with "…"; the full name is the hover tooltip (title). */
+.h-topic { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .h-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 /* "Show all N": right-aligned under the flashcard icons (9px = the space beside the 18px icon in its 36px button). */
 .history .more { display: block; margin: 6px 9px 0 auto; padding-inline: 0; font-size: 13px; opacity: 0.75; }

@@ -13,7 +13,6 @@ TODO:
 - Reminders to study decks
 - Lessons + Lesson store
 - Configure LLM in API settings
-- Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
 - Privacy policy
 - Smaller text on mobile
 - Link topics and flashcards

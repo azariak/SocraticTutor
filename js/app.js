@@ -251,6 +251,7 @@
       var name = document.createElement('div');
       name.className = 'h-topic';
       name.textContent = d.name;
+      name.title = d.name; // the full name on hover; the row shows one line
 
       var meta = document.createElement('div');
       meta.className = 'h-meta';
@@ -1045,6 +1046,7 @@
       var topic = document.createElement('div');
       topic.className = 'h-topic';
       topic.textContent = s.topic;
+      topic.title = s.topic; // the full name on hover; the row shows one line
 
       var map = Render.latestMap(s.messages);
       var progress = !s.messages.length ? 'not started'
@@ -1135,6 +1137,7 @@
     var input = $('session-input');
 
     $('session-title').textContent = sess.topic;
+    $('session-title').title = sess.topic;
 
     var log = $('session-log');
     log.replaceChildren();
