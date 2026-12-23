@@ -1430,6 +1430,108 @@
       });
   }
 
+  // ---------- Settings: import ----------
+  // Adds the chats and decks from a spreadsheet laid out like the export. Nothing already here is
+  // deleted or changed. A chat or deck that exactly matches one already here (same name and the same
+  // messages, or the same cards) is skipped, so importing the same file twice adds nothing.
+
+  function chatKey(topic, messages) {
+    return JSON.stringify([topic, messages.map(function (m) {
+      return [m.role, m.content || (m.image ? '[drawing]' : '')]; // drawings export as "[drawing]"
+    })]);
+  }
+
+  function deckKey(name, cards) {
+    return JSON.stringify([name, cards.map(function (c) { return [c.front, c.back]; })]);
+  }
+
+  // A stored FSRS card from the exported review columns; a card with no state starts as new.
+  function importedFsrs(review, now) {
+    var card = Flashcards.newCard(now);
+    if (!review || review.state === 0) return card;
+    card.state = review.state;
+    card.reps = review.reps;
+    card.lapses = review.lapses;
+    card.stability = review.stability;
+    card.difficulty = review.difficulty;
+    if (review.due) card.due = review.due;
+    if (review.last_review) {
+      card.last_review = review.last_review;
+      card.scheduled_days = Math.max(0, Math.round((new Date(card.due) - new Date(review.last_review)) / 86400000));
+    }
+    return card;
+  }
+
+  function importSpreadsheet(file) {
+    var status = $('import-status');
+    var btn = $('import-btn');
+    btn.disabled = true;
+    setStatus(status, 'Reading the spreadsheet…', false);
+    Export.readFile(file)
+      .then(function (data) {
+        var now = new Date();
+        var nowIso = now.toISOString();
+        var haveChats = {};
+        Store.getSessions().forEach(function (s) { haveChats[chatKey(s.topic, s.messages)] = true; });
+        var haveDecks = {};
+        Store.getDecks().forEach(function (d) { haveDecks[deckKey(d.name, d.cards)] = true; });
+        var n = { chats: 0, decks: 0, skipped: 0, failed: 0 };
+
+        data.chats.forEach(function (c) {
+          var key = chatKey(c.topic, c.messages);
+          if (haveChats[key]) { n.skipped++; return; }
+          haveChats[key] = true;
+          var last = c.messages[c.messages.length - 1];
+          var ok = Store.putSession({
+            id: Store.uid(),
+            topic: c.topic,
+            createdAt: c.createdAt,
+            updatedAt: (last && last.at) || c.createdAt,
+            messages: c.messages,
+            savedState: null
+          });
+          if (ok) n.chats++; else n.failed++;
+        });
+
+        data.decks.forEach(function (d) {
+          var cards = d.cards
+            .map(function (c) { return { front: Flashcards.cleanText(c.front), back: Flashcards.cleanText(c.back), review: c.review }; })
+            .filter(function (c) { return c.front && c.back; });
+          if (!cards.length) return;
+          var key = deckKey(d.name, cards);
+          if (haveDecks[key]) { n.skipped++; return; }
+          haveDecks[key] = true;
+          var ok = Store.putDeck({
+            id: Store.uid(),
+            name: d.name,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            cards: cards.map(function (c) {
+              return { id: Store.uid(), front: c.front, back: c.back, createdAt: nowIso, fsrs: importedFsrs(c.review, now) };
+            })
+          });
+          if (ok) n.decks++; else n.failed++;
+        });
+
+        Analytics.track('data_import');
+        var parts = [];
+        if (n.chats) parts.push(plural(n.chats, 'chat'));
+        if (n.decks) parts.push(plural(n.decks, 'deck'));
+        var msg = parts.length ? 'Added ' + parts.join(' and ') + '.' : 'Nothing new to add.';
+        if (n.skipped) msg += ' Skipped ' + n.skipped + ' already here.';
+        if (n.failed) msg += ' ' + n.failed + ' could not be saved: browser storage is full or blocked.';
+        setStatus(status, msg, n.failed > 0);
+        route(); // show the new items if Home is open
+      })
+      .catch(function (err) {
+        setStatus(status, (err && err.message) || 'Import failed.', true);
+      })
+      .finally(function () {
+        btn.disabled = false;
+        $('import-file').value = ''; // choosing the same file again still fires change
+      });
+  }
+
   // Right-hand sidebars (Settings, About). One is open at a time.
   var DRAWER_OPENERS = { settings: 'settings-open', about: 'about-open' };
 
@@ -1711,6 +1813,11 @@
     $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
     $('fc-reset').addEventListener('click', resetFlashcardSettings);
     $('export-btn').addEventListener('click', exportSpreadsheet);
+    $('import-btn').addEventListener('click', function () { $('import-file').click(); });
+    $('import-file').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (file) importSpreadsheet(file);
+    });
 
     $('set-provider').addEventListener('change', onProviderChange);
     $('settings-form').addEventListener('input', persistSettings);

@@ -384,11 +384,17 @@
 
     <div class="drawer-body">
       <details class="section">
-        <summary class="subhead">Export</summary>
-        <p class="help">Downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card with its review state), and Info (flashcard counts and your flashcard settings).</p>
+        <summary class="subhead">Import/Export</summary>
+        <p class="help"><strong>Export</strong> downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card with its review state), and Info (flashcard counts and your flashcard settings).</p>
         <div class="actions">
           <button type="button" class="btn" id="export-btn">Download spreadsheet</button>
           <p id="export-status" class="status" role="status"></p>
+        </div>
+        <p class="help"><strong>Import</strong> adds the chats and decks from a spreadsheet laid out like the export (Info is ignored). Nothing here is deleted or changed. A chat or deck that exactly matches one you already have is skipped. Drawings come back as "[drawing]".</p>
+        <div class="actions">
+          <button type="button" class="btn" id="import-btn">Import spreadsheet</button>
+          <input type="file" id="import-file" accept=".xlsx,.xls,.csv" hidden>
+          <p id="import-status" class="status" role="status"></p>
         </div>
       </details>
     </div>

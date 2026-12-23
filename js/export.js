@@ -1,4 +1,4 @@
-/* export.js: builds the spreadsheet that Settings > Export downloads.
+/* export.js: builds the spreadsheet that Settings > Export downloads, and reads one back for Import.
    Three sheets: Conversations (one row per message), Decks (one row per card), Info (counts and settings).
    SheetJS (xlsx) is loaded from cdnjs on first use, so the page does not pay for it at startup.
    Cells are plain values; text from the chat or the cards is never evaluated as a formula.
@@ -110,9 +110,131 @@
     });
   }
 
+  // ---------- Import ----------
+  // Reads a spreadsheet laid out like the export (Conversations and/or Decks sheets, same headers)
+  // into plain chats and decks. Info is ignored. Rows that do not fit are skipped, not guessed at.
+
+  // A cell as text. Dates (if the file was edited in Excel) become ISO strings.
+  function cellText(v) {
+    if (v instanceof Date) return isNaN(v) ? '' : v.toISOString();
+    return v == null ? '' : String(v).trim();
+  }
+
+  function isoOr(v, fallback) {
+    var t = cellText(v);
+    var d = t ? new Date(t) : null;
+    return d && !isNaN(d) ? d.toISOString() : fallback;
+  }
+
+  function num(v, fallback) {
+    var n = Number(v);
+    return isFinite(n) && String(v).trim() !== '' ? n : fallback;
+  }
+
+  // The sheet's rows as objects keyed by header, or null if the sheet is missing or lacks a needed column.
+  function sheetObjects(XLSX, wb, name, needed) {
+    var ws = wb.Sheets[name];
+    if (!ws) return null;
+    var rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    if (!rows.length) return null;
+    var head = rows[0].map(cellText);
+    if (needed.some(function (h) { return head.indexOf(h) < 0; })) return null;
+    return rows.slice(1).map(function (r) {
+      var o = {};
+      head.forEach(function (h, i) { o[h] = r[i]; });
+      return o;
+    });
+  }
+
+  // Conversations sheet -> [{ topic, createdAt, messages: [{ role, content, at }] }], grouped by
+  // Conversation number and ordered by Message #.
+  function readChats(XLSX, wb, now) {
+    var rows = sheetObjects(XLSX, wb, 'Conversations', ['Conversation', 'Topic', 'Role', 'Message']);
+    if (!rows) return [];
+    var groups = {};
+    var order = [];
+    rows.forEach(function (r, i) {
+      var key = cellText(r.Conversation);
+      var role = cellText(r.Role).toLowerCase();
+      var content = cellText(r.Message);
+      if (!key || (role !== 'user' && role !== 'assistant') || !content) return;
+      if (!groups[key]) {
+        groups[key] = { topic: cellText(r.Topic).slice(0, 200) || 'Imported chat', createdAt: isoOr(r.Started, now), messages: [] };
+        order.push(key);
+      }
+      groups[key].messages.push({ role: role, content: content, at: isoOr(r.Time, ''), n: num(r['Message #'], i) });
+    });
+    return order.map(function (k) {
+      var g = groups[k];
+      g.messages.sort(function (a, b) { return a.n - b.n; });
+      g.messages.forEach(function (m) { delete m.n; if (!m.at) delete m.at; });
+      return g;
+    });
+  }
+
+  // Decks sheet -> [{ name, cards: [{ front, back, review }] }], grouped by Deck name. review holds
+  // the exported review state, or null for a card that should start as new.
+  function readDecks(XLSX, wb) {
+    var rows = sheetObjects(XLSX, wb, 'Decks', ['Deck', 'Front', 'Back']);
+    if (!rows) return [];
+    var groups = {};
+    var order = [];
+    rows.forEach(function (r) {
+      var name = cellText(r.Deck).slice(0, 200);
+      var front = cellText(r.Front);
+      var back = cellText(r.Back);
+      if (!name || !front || !back) return;
+      if (!groups[name]) {
+        groups[name] = { name: name, cards: [] };
+        order.push(name);
+      }
+      var state = STATES.indexOf(cellText(r.State));
+      groups[name].cards.push({
+        front: front,
+        back: back,
+        review: state < 0 ? null : {
+          state: state,
+          reps: num(r.Reviews, 0),
+          lapses: num(r.Lapses, 0),
+          due: isoOr(r.Due, ''),
+          last_review: isoOr(r['Last review'], ''),
+          stability: num(r['Stability (days)'], 0),
+          difficulty: num(r.Difficulty, 0)
+        }
+      });
+    });
+    return order.map(function (k) { return groups[k]; });
+  }
+
+  // Reads a File (.xlsx, .xls, .csv). Resolves to { chats, decks }; rejects if neither sheet is usable.
+  function readFile(file) {
+    return loadXlsx().then(function (XLSX) {
+      return file.arrayBuffer().then(function (buf) {
+        var wb;
+        try {
+          wb = XLSX.read(buf, { type: 'array', cellDates: true });
+        } catch (err) {
+          throw new Error('That file could not be read as a spreadsheet.');
+        }
+        // A single-sheet file (such as a CSV) is read as whichever layout its headers match.
+        if (wb.SheetNames.length === 1 && !wb.Sheets.Conversations && !wb.Sheets.Decks) {
+          var only = wb.Sheets[wb.SheetNames[0]];
+          wb.Sheets = { Conversations: only, Decks: only };
+        }
+        var now = new Date().toISOString();
+        var out = { chats: readChats(XLSX, wb, now), decks: readDecks(XLSX, wb) };
+        if (!out.chats.length && !out.decks.length) {
+          throw new Error('No conversations or decks found. Use a file laid out like the export (Conversations and Decks sheets).');
+        }
+        return out;
+      });
+    });
+  }
+
   global.Export = {
     download: download,
     buildWorkbook: buildWorkbook,
-    loadXlsx: loadXlsx
+    loadXlsx: loadXlsx,
+    readFile: readFile
   };
 })(window);

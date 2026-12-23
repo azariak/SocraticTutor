@@ -14,7 +14,6 @@ TODO:
 - Add modalities (voice mode, voice input/output)
 - Lessons + Lesson store
 - Configure LLM in API settings
-- Import in settings, better export
 - MD and LateX and maybe HTML in flashcards
 - Move conversation responses to top?
 - Fix Latex rendering in flashcard editor
@@ -79,3 +78,5 @@ set a spending limit with your provider too. Messages to the site's model pass t
 - **Hosted model:** on Cloudflare, the site can provide a model with its owner's key; your own key is the fallback.
 - **Feedback:** copy the feedback email from the About panel.
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.
+- **Import:** add chats and decks from a spreadsheet laid out like the export, in Settings. Nothing is deleted or changed; exact matches of what you already have are skipped. Cards keep their exported review state.
+- **Delete messages:** a faint trash icon beside each of your messages removes it and the tutor's reply.

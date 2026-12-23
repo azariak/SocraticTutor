@@ -787,6 +787,7 @@ main.wrap { max-width: 960px; }
 }
 .check input { margin: 0; }
 .actions { margin-bottom: 16px; }
+#export-btn, #import-btn { margin-top: 10px; } /* room between each description and its button */
 .note {
   font-size: 13px;
   color: var(--muted);
