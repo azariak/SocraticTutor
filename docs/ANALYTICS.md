@@ -35,6 +35,7 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
 | `study_complete` | The due cards are all reviewed | `cards_reviewed` |
 | `item_pin` | A topic or deck is pinned or unpinned | `item_type`: chat, deck · `pinned` |
 | `item_delete` | A topic or deck is deleted | `item_type`: chat, deck |
+| `item_restore` | Undo is clicked after deleting a topic, deck or message | none |
 | `connection_test` | Test connection in Settings | `result`: success, error · `llm_provider` · `error_type` (error only) |
 | `data_export` | The spreadsheet export downloads | none |
 | `data_import` | A spreadsheet is imported in Settings | none |
@@ -50,7 +51,7 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
    `virtual_page_view`, with the parameter `page_type`.
 4. **Product events.** Add one GA4 Event tag with the event name `{{Event}}`, triggered by a custom event
    that matches this regex (everything above except page views):
-   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|connection_test|data_export|data_import|tour_open)$`
+   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|item_restore|connection_test|data_export|data_import|tour_open)$`
    Add every parameter as an event parameter, using the variables from step 1.
 5. **GA4 definitions.** In GA4 Admin, register the text parameters as event-scoped custom dimensions
    and the numbers as custom metrics:

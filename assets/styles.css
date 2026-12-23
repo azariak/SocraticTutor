@@ -195,6 +195,67 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 
 .msg { max-width: 100%; overflow-wrap: anywhere; }
 
+/* Undo notice after a deletion: bottom-left, quiet, with a thin bar counting down the 10 seconds. */
+.undo-toast {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 34px 10px 14px;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+  animation: undo-in 0.2s ease both;
+}
+@keyframes undo-in { from { opacity: 0; transform: translateY(6px); } }
+.undo-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.undo-btn:hover { text-decoration: underline; }
+.undo-close {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.undo-close:hover { color: var(--fg); background: var(--bg); }
+.undo-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  opacity: 0.35;
+  transform-origin: left;
+}
+.undo-bar.run { animation: undo-count 10s linear both; }
+@keyframes undo-count { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } .undo-bar.run { animation: none; } }
+
 /* Delete a message (and its reply): a faint trash icon just left of your bubble, shown on hover. */
 .msg-delete {
   position: absolute;

@@ -319,8 +319,10 @@
   var DELETE_DECK_QUESTION = 'Delete this deck and its cards?';
 
   function removeDeck(id, statusEl) {
+    var snapshot = Store.getDeck(id);
     if (Store.deleteDeck(id)) {
       Analytics.track('item_delete', { item_type: 'deck' });
+      if (snapshot) offerUndo('Deck deleted', function () { return Store.putDeck(snapshot); });
       return true;
     }
     setStatus(statusEl, 'Could not delete: browser storage is blocked.', true);
@@ -945,9 +947,74 @@
 
   // Removes the topic from the list. Its flashcard decks are kept.
   function deleteTopic(sessionId) {
-    if (Store.deleteSession(sessionId)) Analytics.track('item_delete', { item_type: 'chat' });
-    else setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
+    var snapshot = Store.getSession(sessionId);
+    if (Store.deleteSession(sessionId)) {
+      Analytics.track('item_delete', { item_type: 'chat' });
+      if (snapshot) offerUndo('Topic deleted', function () { return Store.putSession(snapshot); });
+    } else {
+      setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
+    }
     renderHome();
+  }
+
+  // ---------- Undo ----------
+  // After a deletion, a small notice in the bottom-left corner offers Undo for 10 seconds.
+  // × closes it early. Only the latest deletion can be undone; a new one replaces the notice.
+  // restore() puts the saved copy back and returns false if storage refused it.
+  var UNDO_MS = 10000;
+  var undo = null; // { el, text, timer, restore }
+
+  function buildUndo() {
+    var el = document.createElement('div');
+    el.className = 'undo-toast';
+    el.setAttribute('role', 'status');
+    el.hidden = true;
+    var text = document.createElement('span');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'undo-btn';
+    btn.textContent = 'Undo';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'undo-close';
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Dismiss');
+    var bar = document.createElement('span');
+    bar.className = 'undo-bar';
+    el.appendChild(text);
+    el.appendChild(btn);
+    el.appendChild(close);
+    el.appendChild(bar);
+    document.body.appendChild(el);
+    btn.addEventListener('click', function () {
+      var restore = undo.restore;
+      hideUndo();
+      if (restore && restore()) {
+        Analytics.track('item_restore');
+        route(); // redraw whichever page is open
+      }
+    });
+    close.addEventListener('click', hideUndo);
+    undo = { el: el, text: text, bar: bar, timer: 0, restore: null };
+  }
+
+  function offerUndo(message, restore) {
+    if (!undo) buildUndo();
+    clearTimeout(undo.timer);
+    undo.restore = restore;
+    undo.text.textContent = message;
+    undo.el.hidden = false;
+    undo.bar.classList.remove('run');
+    void undo.bar.offsetWidth; // restart the countdown bar
+    undo.bar.classList.add('run');
+    undo.timer = setTimeout(hideUndo, UNDO_MS);
+  }
+
+  function hideUndo() {
+    if (!undo) return;
+    clearTimeout(undo.timer);
+    undo.el.hidden = true;
+    undo.restore = null;
   }
 
   function flashcardButton(sessionId) {
@@ -1110,12 +1177,20 @@
     var m = sess && sess.messages[index];
     if (!m || m.role !== 'user' || m.at !== at || turn(id).status === 'sending') return;
     var count = sess.messages[index + 1] && sess.messages[index + 1].role === 'assistant' ? 2 : 1;
-    sess.messages.splice(index, count);
+    var removed = sess.messages.splice(index, count);
     if (!Store.putSession(sess)) {
       turn(id).status = 'error';
       turn(id).error = 'Could not delete: browser storage is full or blocked.';
     } else {
       Analytics.track('message_delete');
+      offerUndo('Message deleted', function () {
+        // Put the pair back where it was (or at the end, if the chat has since got shorter).
+        var s = Store.getSession(id);
+        if (!s || turn(id).status === 'sending') return false;
+        var at = Math.min(index, s.messages.length);
+        Array.prototype.splice.apply(s.messages, [at, 0].concat(removed));
+        return Store.putSession(s);
+      });
     }
     renderIfCurrent(id);
   }

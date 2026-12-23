@@ -7,12 +7,12 @@ TODO:
 - Live deployment + free tier
 - Add modalities (voice mode, voice input/output)
 - Rewrite all AI generated text
+- HTML in flashcards?
+- Testing regiment
 
-- Undo deletions for deck, past topic, and message
 - Reminders to study decks
 - Lessons + Lesson store
 - Configure LLM in API settings
-- HTML in flashcards?
 - Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
 - Privacy policy
 - Smaller text on mobile
@@ -52,6 +52,7 @@ set a spending limit with your provider too. Messages to the site's model pass t
 - **Skill map icon:** each past topic shows its percentage beneath a map icon. Hovering it (desktop) or tapping it (phones) previews the map in a popup; on desktop a click opens the topic.
 - **Search:** the magnifier on Home filters past topics and decks by name.
 - **Delete topics and decks:** trash icon on each Home row, with a confirm popover; deleting a topic keeps its decks.
+- **Undo deletions:** after deleting a topic, deck or message, a small notice in the bottom-left offers Undo for 10 seconds (× closes it early).
 - **Pin:** the pin icon keeps a topic or deck at the top of Home, in the order pinned; the rest stay newest first.
 - **Chat layout:** the input stays at the bottom, replies are followed smoothly while you are at the end, and long messages from you collapse with an arrow to expand them.
 - **Flashcards from chats:** the LLM turns a conversation into a deck of cards.
