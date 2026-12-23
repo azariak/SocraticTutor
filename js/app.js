@@ -354,12 +354,19 @@
     renderDeck(id);
   }
 
-  function actionButton(label, act) {
+  // A small text button on a card row. icon: a <template> id whose SVG goes before the label.
+  function actionButton(label, act, icon) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'btn quiet';
+    b.className = 'btn quiet' + (icon ? ' with-icon' : '');
     b.dataset.act = act;
-    b.textContent = label;
+    if (icon) {
+      var svg = $(icon).content.querySelector('svg').cloneNode(true);
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      b.appendChild(svg);
+    }
+    b.appendChild(document.createTextNode(label));
     return b;
   }
 
@@ -464,7 +471,7 @@
     body.appendChild(cardField(card, 'back', 'back'));
     var row = document.createElement('div');
     row.className = 'card-row-actions';
-    row.appendChild(actionButton('Delete', 'delete'));
+    row.appendChild(actionButton('Delete', 'delete', 'trash-btn'));
     body.appendChild(row);
     li.appendChild(num);
     li.appendChild(body);
