@@ -567,6 +567,12 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   gap: 8px;
   border-bottom: 1px solid var(--line);
 }
+/* Phones (lists stacked): no lines between Past topics and Flashcards, i.e. neither the last
+   topic's bottom line nor the Flashcards section's top line. */
+@media (max-width: 759px) {
+  .home-lists > section.history:first-of-type .history-list li:last-child { border-bottom: 0; }
+  .home-lists > section.history + section.history { border-top: 0; }
+}
 /* Row actions stay faint until the row is hovered or focused; full strength on touch screens. */
 .row-action { opacity: 0.25; transition: opacity 0.1s; }
 /* Skill map icon: centred like the other row icons, with its percentage small just below it */
