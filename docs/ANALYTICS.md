@@ -26,6 +26,7 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
 | `skill_progress` | The tutor's skill-map percentage changes | `progress_percent` · `previous_percent` · `first_map` (true when the diagnostic ends) |
 | `llm_error` | A model call fails | `feature`: chat, flashcards, deck_ai_edit · `error_type`: http_<code>, timeout, network, empty_reply, not_configured, storage, other |
 | `map_refresh` | The skill map panel's refresh button is clicked (sends "show progress") | none |
+| `message_delete` | One of your chat messages (and the tutor's reply) is deleted | none |
 | `deck_create` | A deck is made | `source`: from_chat, from_scratch · `card_count` · `llm_mode` (from_chat only) |
 | `deck_ai_edit` | Modify with AI proposes, is applied, or is discarded | `outcome`: proposed, applied, discarded · `cards_updated` · `cards_added` · `cards_deleted` · `llm_mode` (proposed only) |
 | `card_change` | A card is added, edited or deleted by hand | `action`: add, edit, delete · `side`: front, back (edit only) |
@@ -47,7 +48,7 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
    `virtual_page_view`, with the parameter `page_type`.
 4. **Product events.** Add one GA4 Event tag with the event name `{{Event}}`, triggered by a custom event
    that matches this regex (everything above except page views):
-   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|connection_test|data_export)$`
+   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|connection_test|data_export)$`
    Add every parameter as an event parameter, using the variables from step 1.
 5. **GA4 definitions.** In GA4 Admin, register the text parameters as event-scoped custom dimensions
    and the numbers as custom metrics:
