@@ -1450,19 +1450,27 @@
 
   // ---------- Startup ----------
 
+  // Put before the skill so the tutor knows where it is running and who made the app.
+  var ABOUT_APP = '## About this app\n\n' +
+    'You are running inside Socratic Tutor, a browser app built by Azaria Kelman (azariak.com). ' +
+    'It uses the open-source socratic-tutor skill by Jane Street (MIT license), below, as your instructions. ' +
+    'If the learner asks what you are or who made this, mention Azaria briefly, written as the Markdown link ' +
+    '[Azaria Kelman](https://azariak.com), then return to the lesson.\n\n' +
+    'In this app the learner can send drawings from a whiteboard, open their skill map with the Show map button, ' +
+    'and turn the chat into flashcards with Create flashcards. Mention these only when they would help.\n\n';
+
   async function loadSkill() {
     // Prefer the real file. Browsers block fetch() on file://, so fall back to
     // the copy in skill/skill-text.js, which holds the same text.
+    var text = '';
     try {
       var res = await fetch('skill/SKILL.md', { cache: 'no-cache' });
-      if (res.ok) {
-        var text = await res.text();
-        if (text.trim()) return text;
-      }
+      if (res.ok) text = await res.text();
     } catch (err) {
       // file:// or offline: use the fallback below
     }
-    return typeof global.SOCRATIC_SKILL_TEXT === 'string' ? global.SOCRATIC_SKILL_TEXT : '';
+    if (!text.trim()) text = typeof global.SOCRATIC_SKILL_TEXT === 'string' ? global.SOCRATIC_SKILL_TEXT : '';
+    return text.trim() ? ABOUT_APP + text : '';
   }
 
   // The About panel's feedback address: copy it to the clipboard.

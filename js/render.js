@@ -12,8 +12,10 @@
   var BAR_LINE_RE = /\[[#█░.]{6,}\]\s+\d\/5/;
   var OVERALL_RE = /overall\s*:/i;
 
+  // `code`, **bold** and [links](https://...). Links must be http or https, so a reply cannot
+  // make a javascript: or data: link; they open in a new tab.
   function renderInline(text, parent) {
-    var re = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g;
+    var re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
     var last = 0;
     var m;
     while ((m = re.exec(text)) !== null) {
@@ -21,9 +23,20 @@
         parent.appendChild(document.createTextNode(text.slice(last, m.index)));
       }
       var tok = m[0];
-      var isCode = tok.charAt(0) === '`';
-      var node = document.createElement(isCode ? 'code' : 'strong');
-      node.textContent = isCode ? tok.slice(1, -1) : tok.slice(2, -2);
+      var first = tok.charAt(0);
+      var node;
+      if (first === '[') {
+        var split = tok.indexOf('](');
+        node = document.createElement('a');
+        node.href = tok.slice(split + 2, -1);
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+        node.textContent = tok.slice(1, split);
+      } else {
+        var isCode = first === '`';
+        node = document.createElement(isCode ? 'code' : 'strong');
+        node.textContent = isCode ? tok.slice(1, -1) : tok.slice(2, -2);
+      }
       parent.appendChild(node);
       last = m.index + tok.length;
     }

@@ -23,7 +23,7 @@ TODO:
 - Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 - Privacy policy
 - Scale to higher number of chats/flashcards
-- Add how to use guide, use that site i used for 454
+- Add how to use guide, build to be like supademo 
 - Option to delete chat messages
 - Smaller text on mobile
 - Link topics and flashcards
