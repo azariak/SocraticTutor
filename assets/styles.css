@@ -869,7 +869,10 @@ main.wrap { max-width: 960px; }
 }
 .check input { margin: 0; }
 .actions { margin-bottom: 16px; }
-#export-btn, #import-btn { margin-top: 10px; } /* room between each description and its button */
+#export-btn, #import-btn, #format-copy { margin-top: 10px; } /* room between each description and its button */
+/* After copying, the clipboard icon turns into a tick for a moment. */
+#format-copy .icon-copied, #format-copy.copied .icon-copy { display: none; }
+#format-copy.copied .icon-copied { display: block; color: var(--accent); }
 .note {
   font-size: 13px;
   color: var(--muted);

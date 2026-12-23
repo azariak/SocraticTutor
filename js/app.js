@@ -1589,11 +1589,17 @@
     'Here is the material:'
   ].join('\n');
 
+  // On success the button's clipboard icon turns into a tick for a moment; only problems get a message.
+  var formatCopiedTimer = 0;
   function copyFormatPrompt() {
     var status = $('format-status');
+    var btn = $('format-copy');
     if (!navigator.clipboard) return setStatus(status, 'Clipboard is unavailable here.', true);
     navigator.clipboard.writeText(FORMAT_PROMPT).then(function () {
-      setStatus(status, 'Copied. Paste it into an AI chat, followed by your notes or cards.', false);
+      setStatus(status, '', false);
+      btn.classList.add('copied');
+      clearTimeout(formatCopiedTimer);
+      formatCopiedTimer = setTimeout(function () { btn.classList.remove('copied'); }, 1500);
     }, function () {
       setStatus(status, 'The browser blocked clipboard access.', true);
     });
