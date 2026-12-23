@@ -495,6 +495,7 @@
     if (!deck) return;
 
     $('deck-name').value = deck.name;
+    showPinState($('deck-pin'), deck);
     var due = dueCount(deck, new Date());
     $('deck-meta').textContent = plural(deck.cards.length, 'card') + ' · ' + due + ' due now';
 
@@ -905,17 +906,29 @@
   // updatedAt is left alone, so an unpinned item goes back to its usual place.
   function pinButton(item, save) {
     var btn = $('pin-btn').content.firstElementChild.cloneNode(true);
+    showPinState(btn, item);
+    btn.addEventListener('click', function () {
+      togglePin(item, save, $('home-flash-status'));
+      renderHome();
+    });
+    return btn;
+  }
+
+  // A pin button's look and label: filled and "Unpin" when pinned, outlined and "Pin to top" when not.
+  function showPinState(btn, item) {
     var label = item.pinnedAt ? 'Unpin' : 'Pin to top';
     btn.setAttribute('aria-label', label);
     btn.setAttribute('aria-pressed', item.pinnedAt ? 'true' : 'false');
     btn.title = label;
-    btn.addEventListener('click', function () {
-      item.pinnedAt = item.pinnedAt ? null : nowISO();
-      if (save(item)) Analytics.track('item_pin', { item_type: item.cards ? 'deck' : 'chat', pinned: !!item.pinnedAt });
-      else setStatus($('home-flash-status'), 'Could not save: browser storage is full or blocked.', true);
-      renderHome();
-    });
-    return btn;
+    var text = btn.querySelector('.pin-label'); // the chat and deck page buttons also say it in words
+    if (text) text.textContent = item.pinnedAt ? 'Unpin' : 'Pin';
+  }
+
+  // Pins or unpins a topic or deck (pinned items sit at the top of Home) and saves it.
+  function togglePin(item, save, statusEl) {
+    item.pinnedAt = item.pinnedAt ? null : nowISO();
+    if (save(item)) Analytics.track('item_pin', { item_type: item.cards ? 'deck' : 'chat', pinned: !!item.pinnedAt });
+    else setStatus(statusEl, 'Could not save: browser storage is full or blocked.', true);
   }
 
   // The trash icon on a home row (a topic or a deck). Clicking it asks to confirm, then runs onDelete.
@@ -1138,6 +1151,7 @@
 
     $('session-title').textContent = sess.topic;
     $('session-title').title = sess.topic;
+    showPinState($('session-pin'), sess);
 
     var log = $('session-log');
     log.replaceChildren();
@@ -1355,7 +1369,7 @@
   function setMapOpen(open) {
     $('map-panel').hidden = !open;
     $('map-toggle').setAttribute('aria-expanded', String(open));
-    $('map-toggle').textContent = open ? 'Hide map' : 'Show map';
+    $('map-toggle-label').textContent = open ? 'Hide map' : 'Show map';
   }
 
   // Phones: the panel is a dropdown, so a tap outside it or Escape closes it.
@@ -1840,6 +1854,19 @@
       btn.addEventListener('click', function () { pendingImage = ''; renderAttach(); });
     });
     $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });
+    // Pin buttons on the chat and deck pages: the same pin as on Home.
+    $('session-pin').addEventListener('click', function () {
+      var sess = Store.getSession(sessionIdFromHash());
+      if (!sess) return;
+      togglePin(sess, Store.putSession, $('session-flash-status'));
+      showPinState($('session-pin'), sess);
+    });
+    $('deck-pin').addEventListener('click', function () {
+      var deck = Store.getDeck(currentDeckId());
+      if (!deck) return;
+      togglePin(deck, Store.putDeck, $('deck-status'));
+      showPinState($('deck-pin'), deck);
+    });
 
     $('new-deck').addEventListener('click', newDeck);
     $('deck-name').addEventListener('change', function (e) {

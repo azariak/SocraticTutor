@@ -621,6 +621,10 @@ main.wrap { max-width: 960px; }
 .deck-name:hover { border-color: var(--line); }
 .deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+/* Pin on the deck page (a button like its neighbours) and in the chat bar (after Create flashcards). */
+.deck-pin, .btn.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+.btn.with-icon svg { flex: 0 0 auto; }
+.session-actions { align-items: center; }
 /* A bordered button like the others; it turns red only on hover. */
 .btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
