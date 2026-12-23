@@ -372,6 +372,8 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   text-align: right; /* sits under the Send button */
   opacity: 0.75;
 }
+/* Phones and tablets have no Shift key to hold, so the Shift+Enter tip is hidden there. */
+@media (hover: none) and (pointer: coarse) { .newline-hint { display: none; } }
 
 .status {
   font-size: 13px;
