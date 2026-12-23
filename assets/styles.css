@@ -475,6 +475,11 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 }
 .map-refresh { width: 28px; height: 28px; margin-right: -6px; }
 .map-refresh:disabled { cursor: default; opacity: 0.6; }
+/* Copy sits just left of refresh; after copying it shows a tick for a moment. */
+#map-panel-title { margin-right: auto; }
+.map-copy { margin-right: -4px; }
+.map-copy .icon-copied, .map-copy.copied .icon-copy { display: none; }
+.map-copy.copied .icon-copied { display: block; color: var(--accent); }
 .map-refresh.spinning svg { animation: map-spin 1s linear infinite; }
 @keyframes map-spin { to { transform: rotate(360deg); } }
 .map-panel pre {

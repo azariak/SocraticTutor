@@ -1374,6 +1374,7 @@
     $('map-panel-text').hidden = !hasMap;
     $('map-panel-text').textContent = hasMap ? map.text : '';
     $('map-panel-empty').hidden = hasMap;
+    $('map-copy').disabled = !hasMap;
     $('map-refresh').disabled = busy;
     $('map-refresh').classList.toggle('spinning', busy);
   }
@@ -1809,6 +1810,22 @@
       var id = sessionIdFromHash();
       if (open && id) renderIfCurrent(id); // fresh numbers from the latest map
     });
+    // Copy: the map as plain text, for pasting elsewhere. A tick shows for a moment when it worked.
+    var copiedTimer = 0;
+    $('map-copy').addEventListener('click', function () {
+      var btn = $('map-copy');
+      var text = $('map-panel-text').textContent;
+      if (!text || !navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.classList.add('copied');
+        btn.title = 'Copied';
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(function () {
+          btn.classList.remove('copied');
+          btn.title = 'Copy the skill map';
+        }, 1500);
+      }, function () { /* clipboard blocked: nothing to show */ });
+    });
     $('map-refresh').addEventListener('click', function () {
       var id = sessionIdFromHash();
       if (!id) return;
@@ -2004,9 +2021,10 @@
     } catch (e) {
       return;
     }
-    // After the page has drawn, so the tour opens over a finished page.
-    window.addEventListener('load', function () { setTimeout(openTour, 300); }, { once: true });
-    if (document.readyState === 'complete') setTimeout(openTour, 300);
+    // Right away: fetch the first screenshot alongside the tour script, so both arrive together.
+    var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    new Image().src = 'assets/tour/start-' + theme + '.webp';
+    openTour();
   }
 
   init();
