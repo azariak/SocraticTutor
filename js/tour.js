@@ -208,11 +208,41 @@
     ui.next.textContent = index === STEPS.length - 1 ? 'Start learning' : 'Next';
   }
 
+  // Every step gets the height of the step with the most text, so the box does not grow and shrink
+  // between steps (the screenshots all share one shape; only the text length differs). Measured at the
+  // current width by filling in each step's text in turn, all within one frame, so nothing flickers.
+  function fitHeight() {
+    ui.copy.style.minHeight = '';
+    var tallest = 0;
+    STEPS.forEach(function (s, i) {
+      ui.count.textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
+      ui.title.textContent = s.title;
+      ui.text.textContent = s.text;
+      tallest = Math.max(tallest, ui.copy.offsetHeight);
+    });
+    ui.copy.style.minHeight = tallest + 'px';
+    var step = STEPS[index]; // put the current step's text back
+    ui.count.textContent = 'Step ' + (index + 1) + ' of ' + STEPS.length;
+    ui.title.textContent = step.title;
+    ui.text.textContent = step.text;
+  }
+
+  var resizeFrame = 0;
+  function onResize() {
+    if (!dialog.open) return;
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(fitHeight);
+  }
+
   // Opens the tour at the first step.
   function open() {
-    if (!dialog) build();
+    if (!dialog) {
+      build();
+      window.addEventListener('resize', onResize);
+    }
     show(0);
     dialog.showModal();
+    fitHeight();
     ui.next.focus();
   }
 
