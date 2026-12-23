@@ -4,7 +4,7 @@ TODO:
 - Flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database)
 - Test modify with AI, spaced reptition etc...
-- Undo deck and past topic deletions
+- Undo deck and past topic, message deletions
 - Use Jev to verify stuff?
 - Live deployment + free tier
 - More flaschard settings
@@ -20,11 +20,9 @@ TODO:
 - Fix Latex rendering in flashcard editor
 - Rewrite all AI generated text
 - Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
-- Mark GA4 key events (once they appear, up to 24h after first use): analytics.google.com > Admin > Data display > Events > Recent events > click the star next to `chat_start`, `deck_create` and `card_review`
 - Privacy policy
 - Scale to higher number of chats/flashcards
 - Add how to use guide, build to be like supademo 
-- Option to delete chat messages
 - Smaller text on mobile
 - Link topics and flashcards
 

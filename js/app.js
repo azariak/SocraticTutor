@@ -68,10 +68,21 @@
 
   // ---------- Rendering ----------
 
-  function messageNode(role, content, image) {
+  // onDelete (saved messages from you only): shows a faint trash icon beside the bubble.
+  function messageNode(role, content, image, onDelete) {
     var wrap = document.createElement('div');
     if (role === 'user') {
       wrap.className = 'msg user';
+      if (onDelete) {
+        var del = $('trash-btn').content.firstElementChild.cloneNode(true);
+        del.className = 'icon-btn msg-delete';
+        del.setAttribute('aria-label', 'Delete this message and the reply');
+        del.title = 'Delete this message and the reply';
+        del.addEventListener('click', function () {
+          askConfirm(del, 'Delete this message and the tutor\'s reply?', 'Delete', onDelete);
+        });
+        wrap.appendChild(del);
+      }
       if (image) {
         var img = document.createElement('img');
         img.src = image;
@@ -1060,8 +1071,10 @@
 
     var log = $('session-log');
     log.replaceChildren();
-    sess.messages.forEach(function (m) {
-      log.appendChild(messageNode(m.role, m.content, m.image));
+    sess.messages.forEach(function (m, i) {
+      // No deleting while a reply is on its way, so the list does not shift under it.
+      var onDelete = m.role === 'user' && !busy ? function () { deleteExchange(id, m.at, i); } : null;
+      log.appendChild(messageNode(m.role, m.content, m.image, onDelete));
     });
     if (busy) {
       log.appendChild(messageNode('user', t.sending, t.sendingImage));
@@ -1087,6 +1100,24 @@
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
     }
+  }
+
+  // Removes one of your messages and the tutor's reply right after it. The tutor no longer sees
+  // them either, since every turn sends the saved messages. index is where it was drawn; at
+  // (its timestamp) checks it is still the same message.
+  function deleteExchange(id, at, index) {
+    var sess = Store.getSession(id);
+    var m = sess && sess.messages[index];
+    if (!m || m.role !== 'user' || m.at !== at || turn(id).status === 'sending') return;
+    var count = sess.messages[index + 1] && sess.messages[index + 1].role === 'assistant' ? 2 : 1;
+    sess.messages.splice(index, count);
+    if (!Store.putSession(sess)) {
+      turn(id).status = 'error';
+      turn(id).error = 'Could not delete: browser storage is full or blocked.';
+    } else {
+      Analytics.track('message_delete');
+    }
+    renderIfCurrent(id);
   }
 
   function renderIfCurrent(id, forceBottom) {
