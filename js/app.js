@@ -1560,6 +1560,45 @@
     }, function () { /* offline: the button simply does nothing this time */ });
   }
 
+  // ---------- Settings: formatting instructions ----------
+  // A prompt for any AI chat: it turns the user's material into a CSV that Import reads (see readFile in
+  // export.js). Keep the column names here in step with that code.
+  var FORMAT_PROMPT = [
+    'Turn the material I give you into a CSV file that the Socratic Tutor app can import as flashcards.',
+    '',
+    'Format:',
+    '- The first row is exactly this header: Deck,Front,Back',
+    '- Every other row is one flashcard.',
+    '  - Deck: the deck name. Rows with the same Deck name go into the same deck. Use one short, clear name per topic.',
+    '  - Front: the question or prompt. One idea per card; make it answerable on its own, without the other cards.',
+    '  - Back: the answer. Keep it short, usually one or two sentences.',
+    '- Card text may use Markdown (**bold**, `code`, lists) and LaTeX math between $...$ (inline) or $$...$$ (display).',
+    '- Standard CSV quoting: wrap a field in double quotes if it contains a comma, a double quote or a line break, and write a double quote inside a field as two double quotes ("").',
+    '- No blank rows, no extra columns, no row numbers.',
+    '',
+    'Optional, only if I give you existing review history for a card: add these columns after Back, in this order:',
+    'State,Reviews,Lapses,Due,Last review,Stability (days),Difficulty',
+    'State is one of New, Learning, Review or Relearning; Due and Last review are ISO dates (for example 2026-01-31T09:00:00Z). Leave them out for new cards.',
+    '',
+    'If I instead give you chat transcripts to import as conversations, make a separate CSV whose header is exactly:',
+    'Conversation,Topic,Started,Message #,Role,Message,Time',
+    'Conversation is a number shared by every message of one chat; Topic is the chat\'s title; Role is user or assistant; Message # is the order within the chat; Started and Time are ISO dates or empty.',
+    '',
+    'Reply with only the CSV in a single code block, so I can save it as a .csv file and import it in Settings > Import/Export.',
+    '',
+    'Here is the material:'
+  ].join('\n');
+
+  function copyFormatPrompt() {
+    var status = $('format-status');
+    if (!navigator.clipboard) return setStatus(status, 'Clipboard is unavailable here.', true);
+    navigator.clipboard.writeText(FORMAT_PROMPT).then(function () {
+      setStatus(status, 'Copied. Paste it into an AI chat, followed by your notes or cards.', false);
+    }, function () {
+      setStatus(status, 'The browser blocked clipboard access.', true);
+    });
+  }
+
   // ---------- Settings: import ----------
   // Adds the chats and decks from a spreadsheet laid out like the export. Nothing already here is
   // deleted or changed. A chat or deck that exactly matches one already here (same name and the same
@@ -1974,6 +2013,7 @@
     $('tour-open').addEventListener('click', openTour);
     $('export-btn').addEventListener('click', exportSpreadsheet);
     $('import-btn').addEventListener('click', function () { $('import-file').click(); });
+    $('format-copy').addEventListener('click', copyFormatPrompt);
     $('import-file').addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0];
       if (file) importSpreadsheet(file);

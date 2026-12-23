@@ -71,11 +71,11 @@
       '.tour-zoom.go{animation:tour-zoom 1.4s cubic-bezier(.2,.7,.2,1) .15s both}',
       '@keyframes tour-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}',
       /* hotspot: a see-through ring (the control under it stays readable) with a ring that pulses outwards */
-      '.tour-hot{position:absolute;left:var(--hx);top:var(--hy);width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--accent) 65%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--surface) 45%,transparent);opacity:0;transition:opacity .2s .9s}',
+      '.tour-hot{position:absolute;left:var(--hx);top:var(--hy);width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--accent) 82%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--surface) 60%,transparent);opacity:0;transition:opacity .2s .9s}',
       '.tour-hot.on{opacity:1}',
       '.tour-hot::before,.tour-hot::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--accent);animation:tour-ping 2.2s ease-out infinite}',
       '.tour-hot::after{animation-delay:1.1s}',
-      '@keyframes tour-ping{from{transform:scale(1);opacity:.45}to{transform:scale(2.8);opacity:0}}',
+      '@keyframes tour-ping{from{transform:scale(1);opacity:.6}to{transform:scale(2.8);opacity:0}}',
       '.tour-x{position:absolute;top:22px;right:22px;z-index:2;width:30px;height:30px;border:0;border-radius:8px;background:var(--surface);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgb(0 0 0/.15)}',
       '.tour-x:hover{color:var(--fg)}',
       '.tour-body{padding:16px 24px 4px;overflow:auto;scrollbar-width:thin}',

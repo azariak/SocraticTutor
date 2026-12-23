@@ -20,7 +20,7 @@
   <!-- Link previews: Open Graph for most apps; twitter:card asks X for the large image -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Socratic Tutor">
-  <meta property="og:title" content="Socratic Tutor – AI tutoring, skill maps and flashcards">
+  <meta property="og:title" content="Socratic Tutor – Tutoring, skill maps and flashcards">
   <meta property="og:description" content="Say what you want to learn. We'll find your level, teach through questions and turn chats into flashcards.">
   <meta property="og:url" content="https://socratictutor.askelman5.workers.dev/">
   <meta property="og:image" content="https://socratictutor.askelman5.workers.dev/assets/og-image.png?v=4">
@@ -445,6 +445,17 @@
           <button type="button" class="btn" id="import-btn">Import spreadsheet</button>
           <input type="file" id="import-file" accept=".xlsx,.xls,.csv" hidden>
           <p id="import-status" class="status" role="status"></p>
+        </div>
+        <p class="help"><strong>Formatting instructions</strong> copies a prompt for any AI chat. Paste it with your notes or cards, and the AI replies with a file you can import here.</p>
+        <div class="actions">
+          <button type="button" class="btn with-icon" id="format-copy">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"/>
+              <path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>
+            </svg>
+            <span>Copy formatting instructions</span>
+          </button>
+          <p id="format-status" class="status" role="status"></p>
         </div>
       </details>
     </div>
