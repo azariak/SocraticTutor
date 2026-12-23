@@ -541,13 +541,14 @@
   }
 
   // One line per proposed change, for the preview. Existing cards show their number from the deck page.
+  // Returns [kind, details], e.g. ['Edit #3', 'old front → new front']; the kind is shown in bold.
   function describeOp(op, cards) {
-    if (op.op === 'add') return 'Add · ' + op.front;
+    if (op.op === 'add') return ['Add', op.front];
     var i = cards.findIndex(function (c) { return c.id === op.id; });
     var old = cards[i];
-    var label = ' #' + (i + 1) + ' · ';
-    if (op.op === 'delete') return 'Delete' + label + (old ? old.front : '');
-    return 'Edit' + label + (old ? old.front : '') + ' → ' + op.front;
+    var front = old ? old.front : '';
+    if (op.op === 'delete') return ['Delete #' + (i + 1), front];
+    return ['Edit #' + (i + 1), front + ' → ' + op.front];
   }
 
   // The proposed changes, each with a checkbox (all ticked to start) and one on top for all of them.
@@ -570,8 +571,12 @@
         amend.picked[i] = box.checked;
         updateAmendPicks();
       });
+      var parts = describeOp(op, deck.cards);
       var text = document.createElement('span');
-      text.textContent = describeOp(op, deck.cards);
+      var kind = document.createElement('strong');
+      kind.textContent = parts[0];
+      text.appendChild(kind);
+      text.appendChild(document.createTextNode(' · ' + parts[1]));
       label.appendChild(box);
       label.appendChild(text);
       li.appendChild(label);
@@ -1979,6 +1984,22 @@
     if (katexScript) katexScript.addEventListener('load', route);
     window.addEventListener('hashchange', route);
     route();
+    autoOpenTour();
+  }
+
+  // On the first visit on this device, open the product tour at step 1. A flag in this browser's
+  // storage records that it was shown; if storage is blocked, the tour is not forced on every visit.
+  function autoOpenTour() {
+    var KEY = 'socratic-tutor.tour-seen';
+    try {
+      if (localStorage.getItem(KEY)) return;
+      localStorage.setItem(KEY, new Date().toISOString());
+    } catch (e) {
+      return;
+    }
+    // After the page has drawn, so the tour opens over a finished page.
+    window.addEventListener('load', function () { setTimeout(openTour, 300); }, { once: true });
+    if (document.readyState === 'complete') setTimeout(openTour, 300);
   }
 
   init();
