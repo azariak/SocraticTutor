@@ -9,13 +9,12 @@ TODO:
 - Rewrite all AI generated text
 - HTML in flashcards?
 - Testing regiment
+- Link topics and flashcards?
 
 - Reminders to study decks
 - Lessons + Lesson store
 - Configure LLM in API settings
 - Privacy policy
-- Smaller text on mobile
-- Link topics and flashcards
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
