@@ -372,6 +372,11 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   text-align: right; /* sits under the Send button */
   opacity: 0.75;
 }
+/* Phones: the Home example ("Teach me Simpson's paradox") shrinks just enough to fit beside Draw and Send,
+   from 16px on wider phones to about 12.7px at 360px wide. Only the example; typed text stays full size. */
+@media (max-width: 759px) {
+  #home-input::placeholder { font-size: clamp(12px, calc(7.8vw - 15.6px), 16px); }
+}
 /* Phones and tablets have no Shift key to hold, so the Shift+Enter tip is hidden there. */
 @media (hover: none) and (pointer: coarse) { .newline-hint { display: none; } }
 
