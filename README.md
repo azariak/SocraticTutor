@@ -10,6 +10,7 @@ TODO:
 - HTML in flashcards?
 - Testing regiment
 - Link topics and flashcards?
+- Test import formatting instructions
 
 - Reminders to study decks
 - Lessons + Lesson store
