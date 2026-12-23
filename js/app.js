@@ -1430,6 +1430,31 @@
       });
   }
 
+  // ---------- Product tour ----------
+  // js/tour.js (and its styles) load on the first click only, so the tour adds nothing to page load.
+  var tourLoading = null;
+
+  function openTour() {
+    if (!tourLoading) {
+      tourLoading = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'js/tour.js';
+        s.onload = resolve;
+        s.onerror = function () { tourLoading = null; reject(); };
+        document.head.appendChild(s);
+      });
+    }
+    tourLoading.then(function () {
+      // "Start learning" on the last step: go Home, ready to type a topic.
+      Tour.onFinish = function () {
+        if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+        setTimeout(function () { $('home-input').focus(); }, 0);
+      };
+      Tour.open();
+      Analytics.track('tour_open');
+    }, function () { /* offline: the button simply does nothing this time */ });
+  }
+
   // ---------- Settings: import ----------
   // Adds the chats and decks from a spreadsheet laid out like the export. Nothing already here is
   // deleted or changed. A chat or deck that exactly matches one already here (same name and the same
@@ -1812,6 +1837,7 @@
     $('fc-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
     $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
     $('fc-reset').addEventListener('click', resetFlashcardSettings);
+    $('tour-open').addEventListener('click', openTour);
     $('export-btn').addEventListener('click', exportSpreadsheet);
     $('import-btn').addEventListener('click', function () { $('import-file').click(); });
     $('import-file').addEventListener('change', function (e) {

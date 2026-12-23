@@ -1,27 +1,20 @@
 # Socratic Tutor
 
 TODO:
-- Flashcard settings for indiviudal decks too, communicate this clearly
+- Test spaced repetition, make flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database)
-- Test modify with AI, spaced reptition etc...
-- Undo deck and past topic, message deletions
-- Use Jev to verify stuff?
+- Add user feadback with up and down arrows and Analytics
 - Live deployment + free tier
-- More flaschard settings
-- Improve map, modify change and save states
-- Reminders to study decks
-- Append self-aware system prompt
 - Add modalities (voice mode, voice input/output)
+- Rewrite all AI generated text
+
+- Undo deletions for deck, past topic, and message
+- Reminders to study decks
 - Lessons + Lesson store
 - Configure LLM in API settings
-- MD and LateX and maybe HTML in flashcards
-- Move conversation responses to top?
-- Fix Latex rendering in flashcard editor
-- Rewrite all AI generated text
+- HTML in flashcards?
 - Only one line/cuttoff for long deck / topic names / learn how it assigns these and improve
 - Privacy policy
-- Scale to higher number of chats/flashcards
-- Add how to use guide, build to be like supademo 
 - Smaller text on mobile
 - Link topics and flashcards
 
@@ -80,3 +73,4 @@ set a spending limit with your provider too. Messages to the site's model pass t
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.
 - **Import:** add chats and decks from a spreadsheet laid out like the export, in Settings. Nothing is deleted or changed; exact matches of what you already have are skipped. Cards keep their exported review state.
 - **Delete messages:** a faint trash icon beside each of your messages removes it and the tutor's reply.
+- **Product tour:** the "?" beside Settings opens a 9-step click-through tour: zoomed-in screenshots of the real app (light and dark) with a pulsing hotspot on each control. Arrow keys step through. The script and images load only when it is opened.
