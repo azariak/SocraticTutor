@@ -25,7 +25,7 @@
     { img: 'study', hot: [61.2, 59.6], title: 'Study with spaced repetition',
       text: 'Study shows the cards due today. Press Space to reveal the answer, then rate it, or press 1 to 4. Each card comes back just before you would forget it.' },
     { img: 'home', hot: [32.3, 53.2], title: 'Keep Home tidy',
-      text: 'Pin a topic or deck to keep it at the top. The magnifier filters both lists by name, and the trash icon deletes after asking.' },
+      text: 'Pin a topic or deck to keep it at the top. Search filters both lists by name, and the trash icon deletes after asking.' },
     { img: 'settings', hot: [67.2, 13.9], title: 'Make it yours',
       text: 'Settings holds your model and key, flashcard scheduling, and spreadsheet import and export. Your chats, decks and key stay in this browser.' }
   ];
