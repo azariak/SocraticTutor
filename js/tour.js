@@ -21,7 +21,7 @@
     { img: 'cards', hot: [89.3, 52.5], title: 'Edit cards in place',
       text: 'Cards are numbered and show Markdown and LaTeX. Click a card to edit it; while editing, tick Rich text to preview the formatted version.' },
     { img: 'modify', hot: [11.3, 84.2], title: 'Change a deck with AI',
-      text: 'Modify with AI takes plain instructions, like "make card 3 simpler". Untick any proposed change you don\'t want, then apply the rest. Cards keep their review history.' },
+      text: 'Modify with AI takes plain instructions, like "make card 3 simpler." Untick any proposed change you don\'t want, then apply the rest. Cards keep their review history.' },
     { img: 'study', hot: [61.2, 59.6], title: 'Study with spaced repetition',
       text: 'Study shows the cards due today. Press Space to reveal the answer, then rate it, or press 1 to 4. Each card comes back just before you would forget it.' },
     { img: 'home', hot: [32.3, 53.2], title: 'Keep Home tidy',
