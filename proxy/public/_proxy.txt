@@ -1,0 +1,3 @@
+Placeholder so Vercel has an output folder. It must not be named index.html: Vercel serves real files
+before rewrites, so an index.html here would replace the app's home page. Every other path is forwarded
+to the Cloudflare Worker (vercel.json), and /api/llm goes through middleware.js.

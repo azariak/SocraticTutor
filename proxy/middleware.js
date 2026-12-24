@@ -1,13 +1,16 @@
 /* proxy/middleware.js: the Vercel project behind socratictutor.azariak.com.
    azariak.com's DNS lives on Vercel, and a Cloudflare Worker can only take a custom domain whose DNS is on
-   Cloudflare. So this Vercel Routing Middleware forwards every request to the Worker and returns its reply.
+   Cloudflare. So this Vercel project forwards requests to the Worker and returns its replies.
 
    Rate limits: the Worker limits each visitor's model requests by IP. Behind this proxy every request would
    come from Vercel's IPs, so for /api/llm the proxy passes the visitor's IP on, signed (ECDSA P-256) with a
    private key that only Vercel holds (env PROXY_SIGNING_KEY, a JWK). The Worker checks the signature with
-   the matching public key and trusts that IP only when it verifies, so nobody can fake one. */
+   the matching public key and trusts that IP only when it verifies, so nobody can fake one.
 
-export const config = { matcher: '/:path*' };
+   Only /api/llm runs this code. Every other path (the app's files) is forwarded by a plain rewrite in
+   vercel.json, which runs no code and so stays within the free plan's function allowance. */
+
+export const config = { matcher: '/api/llm' };
 
 const UPSTREAM = 'https://socratictutor.askelman5.workers.dev';
 

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/((?!api/llm$).*)", "destination": "https://socratictutor.askelman5.workers.dev/$1" }
+  ]
+}
