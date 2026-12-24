@@ -18,6 +18,42 @@ const BASE_URLS = {
 };
 const MAX_TOKENS = 4096; // the same cap the app uses
 
+// socratictutor.azariak.com reaches this Worker through a Vercel proxy (proxy/middleware.js), so requests
+// arrive from Vercel's IPs. The proxy signs each visitor's IP with its private key; this is the matching
+// public key (not secret). A signed IP is trusted for the rate limit only if it verifies and is recent.
+const PROXY_PUBLIC_KEY = {
+  kty: 'EC', crv: 'P-256',
+  x: 'FbFRhn850BS4kCNfO3n91gk4IX_2TbgW-cc4xroReBU',
+  y: '2ip5FMe1Q59Yb4G17jKly_YppFY0Im5JOHR6-5ruEiE'
+};
+const SIGNATURE_MAX_AGE = 120; // seconds
+
+let proxyKey = null;
+
+function fromBase64url(s) {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
+}
+
+// The visitor's IP as signed by the proxy, or null if there is none or it does not verify.
+async function signedVisitorIp(request) {
+  const ip = request.headers.get('x-visitor-ip');
+  const ts = request.headers.get('x-visitor-ts');
+  const sig = request.headers.get('x-visitor-sig');
+  if (!ip || !ts || !sig || Math.abs(Date.now() / 1000 - Number(ts)) > SIGNATURE_MAX_AGE) return null;
+  try {
+    if (!proxyKey) {
+      proxyKey = await crypto.subtle.importKey('jwk', PROXY_PUBLIC_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    }
+    const ok = await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' }, proxyKey, fromBase64url(sig), new TextEncoder().encode(ip + '\n' + ts)
+    );
+    return ok ? ip : null;
+  } catch (err) {
+    return null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -37,8 +73,10 @@ async function callModel(request, env) {
   if (!publicConfig(env).available) return error(503, 'The hosted model is not set up.');
 
   // Limits each visitor's requests (see "ratelimits" in wrangler.jsonc), so one person cannot run up the bill.
+  // Through the Vercel proxy the visitor's IP comes signed; otherwise it is the connecting IP.
   if (env.LLM_LIMIT) {
-    const { success } = await env.LLM_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' });
+    const visitor = (await signedVisitorIp(request)) || request.headers.get('cf-connecting-ip') || 'unknown';
+    const { success } = await env.LLM_LIMIT.limit({ key: visitor });
     if (!success) return error(429, 'Too many requests to the hosted model. Wait a minute and try again.');
   }
 

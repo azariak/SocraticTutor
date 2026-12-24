@@ -9,3 +9,4 @@ node_modules
 worker.js
 wrangler.jsonc
 docs/gtm-import.json
+proxy
