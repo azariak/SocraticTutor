@@ -42,6 +42,15 @@ and Secrets**, add `LLM_PROVIDER` (`anthropic`, `google` or `openai`), `LLM_MODE
 as a **Secret** (optional: `LLM_BASE_URL`). Requests are limited to about 20 per visitor per minute;
 set a spending limit with your provider too. Messages to the site's model pass through the Worker.
 
+### Custom domain (socratictutor.azariak.com)
+
+azariak.com's DNS is on Vercel, and a Worker can only take a custom domain whose DNS is on Cloudflare.
+So a Vercel project named `socratictutor` (code in `proxy/`) answers the subdomain and forwards every
+request to the Worker. For `/api/llm` it signs the visitor's IP with a private key held only in Vercel
+(env `PROXY_SIGNING_KEY`, a P-256 JWK); the Worker checks it against the public key in `worker.js` and
+rate-limits by that IP. The Vercel project is not linked to Git, so after changing `proxy/`, redeploy it
+(for example `vercel --prod` from `proxy/`). To change the key pair, update both places together.
+
 ## Features
 
 - **Socratic tutoring:** the LLM teaches by asking questions, not lecturing.
