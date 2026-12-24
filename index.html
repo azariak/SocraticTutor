@@ -92,11 +92,15 @@
         <span id="map-toggle-label">Show map</span>
       </button>
       <button type="button" class="btn quiet with-icon" id="session-flashcards">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <svg class="icon-idle" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="7" width="14" height="12" rx="2"/>
           <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>
         </svg>
-        <span>Create flashcards</span>
+        <!-- Shown while the cards are being made -->
+        <svg class="icon-busy" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.2-8.56"/>
+        </svg>
+        <span id="session-flashcards-label">Create flashcards</span>
       </button>
       <button type="button" class="btn quiet with-icon pin-btn" id="session-pin">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -235,7 +239,7 @@
     <!-- Deck: one flashcard deck. Rename it, edit or delete its cards, or study it -->
     <section id="view-deck" class="view" aria-label="Flashcard deck" hidden>
       <div class="chat">
-        <p class="deck-nav"><a href="#/" class="btn quiet">← Home</a></p>
+        <p class="deck-nav"><a href="#/" class="btn quiet">← Home</a><a href="#/" class="btn quiet" id="deck-back-chat" hidden>← Back to chat</a></p>
 
         <label for="deck-name" class="sr-only">Deck name</label>
         <input id="deck-name" class="deck-name" type="text" maxlength="120" spellcheck="false">

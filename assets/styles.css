@@ -658,6 +658,11 @@ main.wrap { max-width: 960px; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
 /* Pin on the deck page (a button like its neighbours) and in the chat bar (after Create flashcards). */
 .deck-pin, .btn.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+/* Create flashcards while the cards are being made: a spinning arc replaces the cards icon. */
+#session-flashcards .icon-busy, #session-flashcards.busy .icon-idle { display: none; }
+#session-flashcards.busy .icon-busy { display: block; animation: map-spin 0.9s linear infinite; }
+#session-flashcards.busy { cursor: progress; opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { #session-flashcards.busy .icon-busy { animation: none; } }
 .btn.with-icon svg { flex: 0 0 auto; }
 .session-actions { align-items: center; }
 /* A bordered button like the others; it turns red only on hover. */

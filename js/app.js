@@ -165,7 +165,10 @@
 
     var startHash = location.hash;
     generating[sessionId] = true;
-    setStatus(statusEl, 'Making flashcards from this conversation…', false);
+    // In the chat, the Create flashcards button itself shows the wait; on Home, the status line does.
+    if (sessionIdFromHash()) setStatus(statusEl, '', false);
+    else setStatus(statusEl, 'Making flashcards from this conversation…', false);
+    showFlashcardsBusy();
     try {
       var reply = await LLM.callLLM(Flashcards.buildMessages(sess.messages), Flashcards.SYSTEM, Store.getSettings());
       var cards = Flashcards.parseCards(reply);
@@ -173,6 +176,7 @@
       var deck = {
         id: Store.uid(),
         name: sess.topic,
+        sourceSessionId: sess.id, // the chat it came from, for the deck page's "Back to chat"
         createdAt: now,
         updatedAt: now,
         cards: cards.map(function (c) {
@@ -191,7 +195,20 @@
       setStatus(statusEl, (err && err.message) || 'Could not make flashcards.', true);
     } finally {
       delete generating[sessionId];
+      showFlashcardsBusy();
     }
+  }
+
+  // The chat's Create flashcards button: a spinner and "Creating flashcards…" while this chat's
+  // cards are being made (also after leaving and coming back), back to normal once they are done.
+  function showFlashcardsBusy() {
+    var id = sessionIdFromHash();
+    var busy = !!(id && generating[id]);
+    var btn = $('session-flashcards');
+    btn.classList.toggle('busy', busy);
+    btn.disabled = busy;
+    btn.setAttribute('aria-busy', String(busy));
+    $('session-flashcards-label').textContent = busy ? 'Creating flashcards…' : 'Create flashcards';
   }
 
   // A deck from scratch, opened ready to name.
@@ -503,6 +520,12 @@
 
     $('deck-name').value = deck.name;
     showPinState($('deck-pin'), deck);
+    // "Back to chat" for a deck made from a chat that still exists. Decks made before the chat was
+    // recorded are matched by name, since such a deck starts with its chat's topic as its name.
+    var source = (deck.sourceSessionId && Store.getSession(deck.sourceSessionId)) ||
+      Store.getSessions().find(function (s) { return s.topic === deck.name; });
+    $('deck-back-chat').hidden = !source;
+    if (source) $('deck-back-chat').href = '#/s/' + source.id;
     var due = dueCount(deck, new Date());
     $('deck-meta').textContent = plural(deck.cards.length, 'card') + ' · ' + due + ' due now';
 
@@ -1189,6 +1212,7 @@
     t.retry = '';
 
     renderMapPanel(sess, busy);
+    showFlashcardsBusy();
     $('session-send').disabled = busy;
     // The thumbs wait while a reply is coming in, and appear once the tutor has said something.
     $('session-suggest').hidden = !sess.messages.length && !busy;
@@ -1293,7 +1317,8 @@
     $('session-head').hidden = !id;
     // The app changes pages without reloading, so each page change is reported (the type only, no ids).
     // Re-renders of the same page (for example when KaTeX finishes loading) are not page views.
-    if (location.hash !== lastViewHash) {
+    var newPage = location.hash !== lastViewHash;
+    if (newPage) {
       lastViewHash = location.hash;
       Analytics.track('virtual_page_view', { page_type: id ? 'chat' : deck ? (deck.study ? 'study' : 'deck') : 'home' });
     }
@@ -1302,6 +1327,8 @@
     else if (deck && deck.study) renderStudy(deck.id);
     else if (deck) renderDeck(deck.id);
     else renderHome();
+    // Opening a deck (for example right after its cards were made from a long chat) starts at the top.
+    if (deck && newPage) window.scrollTo(0, 0);
 
     // Ready to type right away. Skipped on touch screens, where it would pop up the keyboard.
     if (!matchMedia('(hover: hover)').matches) return;
