@@ -123,6 +123,23 @@ a { color: var(--accent); }
 .session-head  { position: sticky; top: var(--topbar-h); z-index: 4; background: var(--bg); padding-block: 8px; }
 .dock          { position: sticky; bottom: 0;            z-index: 4; background: var(--bg); padding: 12px 0 8px; }
 .dock .composer { margin-top: 0; }
+/* Thumbs above the chat box, on the right: rate the tutor's latest reply. */
+.suggest { display: flex; justify-content: flex-end; margin: -7px 0 2px; } /* tucked up into the dock's top padding */
+.suggest-votes { display: flex; gap: 2px; }
+.vote-btn {
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; opacity: 0.7;
+}
+.vote-btn:hover { opacity: 1; color: var(--fg); background: var(--surface); }
+/* Voted: up turns blue, down turns red, filled on a tinted background; the other thumb fades. */
+.vote-btn[aria-pressed="true"] { opacity: 1; }
+.vote-btn[aria-pressed="true"] .vote-fill { fill: currentColor; fill-opacity: 0.35; }
+#vote-up[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+#vote-down[aria-pressed="true"] { color: var(--danger); background: var(--danger-soft); }
+.suggest-votes:has([aria-pressed="true"]) .vote-btn[aria-pressed="false"] { opacity: 0.35; }
+.vote-btn:disabled { opacity: 0.35; cursor: default; background: none; }
 body:has(#view-session:not([hidden])) .foot { display: none; }
 body:has(#view-session:not([hidden])) main  { padding-bottom: 0; }
 /* In a chat the box stays at the bottom of the screen. main, the session view and the chat each fill

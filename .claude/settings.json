@@ -5,7 +5,9 @@
       "ClaudeInChromeDomain(localhost:8832)",
       "ClaudeInChromeDomain(localhost:8833)",
       "ClaudeInChromeDomain(localhost:8834)",
-      "ClaudeInChromeDomain(localhost:8835)"
+      "ClaudeInChromeDomain(localhost:8835)",
+      "ClaudeInChromeDomain(socratictutor.azariak.com)",
+      "ClaudeInChromeDomain(accounts.google.com)"
     ]
   }
 }

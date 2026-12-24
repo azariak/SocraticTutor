@@ -1190,6 +1190,20 @@
 
     renderMapPanel(sess, busy);
     $('session-send').disabled = busy;
+    // The thumbs wait while a reply is coming in, and appear once the tutor has said something.
+    $('session-suggest').hidden = !sess.messages.length && !busy;
+    $('session-suggest').querySelectorAll('button').forEach(function (b) { b.disabled = busy; });
+    // The thumbs rate the tutor's latest reply; they show that reply's saved vote.
+    var lastReply = lastReplyIndex(sess);
+    ['up', 'down'].forEach(function (v) {
+      var b = $('vote-' + v);
+      var chosen = lastReply >= 0 && sess.messages[lastReply].vote === v;
+      var label = v === 'up' ? 'Good reply' : 'Bad reply';
+      b.setAttribute('aria-pressed', String(chosen));
+      b.title = chosen ? 'You rated this reply ' + (v === 'up' ? 'good' : 'bad') + ' (click to undo)' : label;
+      b.setAttribute('aria-label', b.title);
+      if (lastReply < 0) b.disabled = true;
+    });
 
     // Follow the reply only while the reader is already near the bottom, and glide rather than jump.
     if (stick) {
@@ -1221,6 +1235,31 @@
         return Store.putSession(s);
       });
     }
+    renderIfCurrent(id);
+  }
+
+  // ---------- Votes on the tutor's latest reply ----------
+  // The vote is saved on that message, so it shows again when the chat is reopened. Clicking the
+  // chosen thumb again removes the vote. Each choice is sent to analytics as message_vote
+  // (vote: up, down or removed), which gives the up/down counts and ratio in Google Analytics.
+
+  function lastReplyIndex(sess) {
+    for (var i = sess.messages.length - 1; i >= 0; i--) {
+      if (sess.messages[i].role === 'assistant') return i;
+    }
+    return -1;
+  }
+
+  function voteOnLastReply(id, vote) {
+    var sess = Store.getSession(id);
+    if (!sess || turn(id).status === 'sending') return;
+    var i = lastReplyIndex(sess);
+    if (i < 0) return;
+    var m = sess.messages[i];
+    m.vote = m.vote === vote ? null : vote;
+    if (!Store.putSession(sess)) return;
+    var number = sess.messages.slice(0, i + 1).filter(function (x) { return x.role === 'assistant'; }).length;
+    Analytics.track('message_vote', { vote: m.vote || 'removed', message_number: number });
     renderIfCurrent(id);
   }
 
@@ -1849,6 +1888,12 @@
       sendTurn(id, text, { image: takePendingImage() });
     });
 
+    // Thumbs above the chat box: rate the tutor's latest reply.
+    $('session-suggest').addEventListener('click', function (e) {
+      var id = sessionIdFromHash();
+      var voteBtn = e.target.closest('button[data-vote]');
+      if (voteBtn && id) voteOnLastReply(id, voteBtn.dataset.vote);
+    });
     $('map-toggle').addEventListener('click', function () {
       var open = $('map-panel').hidden;
       setMapOpen(open);

@@ -40,6 +40,7 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
 | `data_export` | The spreadsheet export downloads | none |
 | `data_import` | A spreadsheet is imported in Settings | none |
 | `tour_open` | The product tour is opened from the "?" button | none |
+| `message_vote` | A thumb above the chat box rates the tutor's latest reply | `vote`: up, down, removed (clicking the chosen thumb again) · `message_number` (which tutor reply in the chat) |
 
 ## Setting up GTM and GA4
 
@@ -51,13 +52,13 @@ Socratic Tutor sends product events to Google Tag Manager (container `GTM-K3K9NR
    `virtual_page_view`, with the parameter `page_type`.
 4. **Product events.** Add one GA4 Event tag with the event name `{{Event}}`, triggered by a custom event
    that matches this regex (everything above except page views):
-   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|item_restore|connection_test|data_export|data_import|tour_open)$`
+   `^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|item_restore|connection_test|data_export|data_import|tour_open|message_vote)$`
    Add every parameter as an event parameter, using the variables from step 1.
 5. **GA4 definitions.** In GA4 Admin, register the text parameters as event-scoped custom dimensions
    and the numbers as custom metrics:
    - **Dimensions:** `page_type`, `source`, `command`, `llm_mode`, `feature`, `error_type`, `outcome`,
      `action`, `side`, `rating`, `card_state`, `item_type`, `result`, `llm_provider`, `has_drawing`,
-     `first_map`, `pinned`.
+     `first_map`, `pinned`, `vote`.
    - **Metrics:** `message_number`, `latency_ms`, `progress_percent`, `previous_percent`, `card_count`,
      `cards_updated`, `cards_added`, `cards_deleted`, `due_count`, `interval_days`, `cards_reviewed`.
 6. **Key events.** Mark `chat_start`, `deck_create` and `card_review` as key events.
