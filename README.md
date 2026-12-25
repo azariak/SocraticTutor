@@ -42,7 +42,7 @@ and Secrets**, add `LLM_PROVIDER` (`anthropic`, `google` or `openai`), `LLM_MODE
 as a **Secret** (optional: `LLM_BASE_URL`). Requests are limited to about 20 per visitor per minute;
 set a spending limit with your provider too. Messages to the site's model pass through the Worker.
 
-### Custom domain (socratictutor.azariak.com)
+### Custom domain (fluent.azariak.com)
 
 azariak.com's DNS is on Vercel, and a Worker can only take a custom domain whose DNS is on Cloudflare.
 So a Vercel project named `socratictutor` (code in `proxy/`) answers the subdomain and forwards requests

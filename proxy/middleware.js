@@ -1,4 +1,4 @@
-/* proxy/middleware.js: the Vercel project behind socratictutor.azariak.com.
+/* proxy/middleware.js: the Vercel project behind fluent.azariak.com (socratictutor.azariak.com redirects there).
    azariak.com's DNS lives on Vercel, and a Cloudflare Worker can only take a custom domain whose DNS is on
    Cloudflare. So this Vercel project forwards requests to the Worker and returns its replies.
 

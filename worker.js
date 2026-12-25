@@ -18,7 +18,7 @@ const BASE_URLS = {
 };
 const MAX_TOKENS = 4096; // the same cap the app uses
 
-// socratictutor.azariak.com reaches this Worker through a Vercel proxy (proxy/middleware.js), so requests
+// fluent.azariak.com reaches this Worker through a Vercel proxy (proxy/middleware.js), so requests
 // arrive from Vercel's IPs. The proxy signs each visitor's IP with its private key; this is the matching
 // public key (not secret). A signed IP is trusted for the rate limit only if it verifies and is recent.
 const PROXY_PUBLIC_KEY = {
