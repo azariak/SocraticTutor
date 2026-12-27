@@ -3,18 +3,14 @@
 TODO:
 - Test spaced repetition, make flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database)
-- Add user feadback with up and down arrows and Analytics
 - Live deployment + free tier
 - Add modalities (voice mode, voice input/output)
 - Rewrite all AI generated text
 - HTML in flashcards?
 - Testing regiment
-- Link topics and flashcards?
 - Test import formatting instructions
-
 - Lessons + Lesson store
 - Configure LLM in API settings
-- Privacy policy
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
