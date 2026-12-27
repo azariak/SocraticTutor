@@ -11,7 +11,7 @@
   // img: assets/tour/<img>-<light|dark>.webp. hot: the hotspot's centre, in % of the image.
   var STEPS = [
     { img: 'start', hot: [89.4, 29.5], title: 'Start with any topic',
-      text: 'Type what you want to learn, like "Teach me how photosynthesis works", and press Send. The tutor teaches by asking questions. Reply in your own words; "I don\'t know" is a fine answer. Type "harder", "easier" or "just tell me" to steer, and use Draw to send a sketch.' },
+      text: 'Ask for any topic, like "Teach me how photosynthesis works", and press Send. The tutor teaches by asking questions. Reply in your own words; "I don\'t know" is a fine answer. Type "harder", "easier" or "just tell me" to steer, and use Draw to send a sketch.' },
     { img: 'map', hot: [63.1, 12.6], title: 'Check your skill map',
       text: 'The tutor scores each subskill from 0 to 5. Show map opens your latest map and completion percentage beside the chat; the refresh icon asks the tutor for an update.' },
     { img: 'map', hot: [79.9, 12.6], title: 'Turn a chat into flashcards',
