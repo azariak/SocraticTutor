@@ -609,7 +609,7 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 /* A row with a review reminder keeps its bell visible, in a softer accent with a light fill. */
 .reminder-btn[aria-pressed="true"] { opacity: 0.7; color: var(--accent); }
 .reminder-btn[aria-pressed="true"] .bell-body { fill: currentColor; fill-opacity: 0.25; }
-.reminder-toggle[aria-pressed="true"] { color: var(--accent); }
+.reminder-toggle[aria-pressed="true"] svg { color: var(--accent); }
 .reminder-toggle[aria-pressed="true"] .bell-body { fill: currentColor; fill-opacity: 0.35; }
 /* The deck page's reminder panel: its own box under the deck's buttons. */
 .reminder { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
