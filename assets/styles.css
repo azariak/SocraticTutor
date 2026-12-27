@@ -949,6 +949,7 @@ main.wrap { max-width: 960px; }
 .about { font-size: 14px; flex: 1; display: flex; flex-direction: column; }
 .about-credit { margin-top: auto; } /* pinned to the bottom of the panel */
 .about-foot { text-align: left; margin: 12px 0 0; } /* copyright and links, bottom left */
+.about-feedback { margin-top: 24px; } /* a clear gap above the feedback lines */
 .feedback-email { font-family: var(--mono); font-size: 14px; word-break: break-all; margin: 0 0 12px; }
 .feedback-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .feedback-row .feedback-email { margin: 0; }
