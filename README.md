@@ -83,4 +83,4 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.
 - **Import:** add chats and decks from a spreadsheet laid out like the export, in Settings. Nothing is deleted or changed; exact matches of what you already have are skipped. Cards keep their exported review state.
 - **Delete messages:** a faint trash icon beside each of your messages removes it and the tutor's reply.
-- **Product tour:** the "?" beside Settings opens a 9-step click-through tour: zoomed-in screenshots of the real app (light and dark) with a pulsing hotspot on each control. Arrow keys step through. The script and images load only when it is opened.
+- **Product tour:** the "?" beside Settings opens an 8-step click-through tour: zoomed-in screenshots of the real app (light and dark) with a pulsing hotspot on each control. Arrow keys step through. The script and images load only when it is opened.
