@@ -59,6 +59,16 @@
       try { t = localStorage.getItem('socratic-tutor.theme'); } catch (e) {}
       if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', t);
+      // First visit only: the tour opens by itself, and its first screenshot is the page's largest
+      // element. Preloading it here lets the browser fetch it with the page, not after the tour script runs.
+      try {
+        if (!localStorage.getItem('socratic-tutor.tour-seen')) {
+          var p = document.createElement('link');
+          p.rel = 'preload'; p.as = 'image'; p.href = 'assets/tour/start-' + t + '.webp';
+          p.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(p);
+        }
+      } catch (e) {}
     })();
   </script>
 </head>

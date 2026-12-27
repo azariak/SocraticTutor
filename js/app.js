@@ -16,7 +16,7 @@
   var Render = global.Render;
 
   var turns = {};
-  var skillReady = null; // set in init()
+  var skillReady = null; // promise of SKILL.md, started on the first message sent
   var showAllHistory = false;
   var HISTORY_PREVIEW = 3;
   var showAllDecks = false;
@@ -1536,7 +1536,7 @@
     Analytics.track('message_send', { message_number: messageNumber, has_drawing: !!opts.image, command: tutorCommand(clean) });
 
     try {
-      var system = await skillReady; // waits if SKILL.md is still loading
+      var system = await (skillReady || (skillReady = loadSkill())); // loads SKILL.md on first use
       if (!system) throw new Error('The tutoring skill did not load. Check that skill/SKILL.md sits next to index.html.');
       var history = sess.messages
         .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
@@ -2295,7 +2295,7 @@
       if (e.newState === 'closed') pendingConfirm = null;
     });
 
-    skillReady = loadSkill();
+    // SKILL.md loads on the first message sent (see sendMessage), not at page load.
     // KaTeX loads with defer, so the first draw may show raw TeX. Redraw the current page once it arrives.
     var katexScript = document.querySelector('script[src*="katex"]');
     if (katexScript) katexScript.addEventListener('load', route);
