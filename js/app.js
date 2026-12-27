@@ -687,10 +687,17 @@
     // recorded are matched by name, since such a deck starts with its chat's topic as its name.
     var source = (deck.sourceSessionId && Store.getSession(deck.sourceSessionId)) ||
       Store.getSessions().find(function (s) { return s.topic === deck.name; });
-    $('deck-back-chat').hidden = !source;
-    if (source) $('deck-back-chat').href = '#/s/' + source.id;
     var due = dueCount(deck, new Date());
-    $('deck-meta').textContent = plural(deck.cards.length, 'card') + ' · ' + due + ' due now';
+    var meta = $('deck-meta');
+    meta.textContent = plural(deck.cards.length, 'card') + ' · ' + due + ' due now';
+    if (source) {
+      // "Made from <chat>": the chat's name links back to it.
+      var chatLink = document.createElement('a');
+      chatLink.href = '#/s/' + source.id;
+      chatLink.textContent = source.topic || deck.name;
+      meta.appendChild(document.createTextNode(' · Made from '));
+      meta.appendChild(chatLink);
+    }
 
     var studyLink = $('deck-study');
     studyLink.hidden = !deck.cards.length;

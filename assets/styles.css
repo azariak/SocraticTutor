@@ -645,7 +645,9 @@ main.wrap { max-width: 960px; }
 .chat { max-width: 680px; margin: 0 auto; }
 
 /* Flashcards: deck page, card editor, study view */
-.deck-nav { margin: 0 0 8px -10px; }
+/* "Made from <chat>" in the deck's meta line: the chat's name is a link. */
+#deck-meta a { color: inherit; text-decoration: underline; }
+#deck-meta a:hover { color: var(--fg); }
 .study-nav {
   display: flex;
   justify-content: space-between;
