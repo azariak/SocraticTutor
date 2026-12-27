@@ -2019,7 +2019,7 @@
       return;
     }
     navigator.clipboard.writeText(email).then(function () {
-      setStatus(status, 'Copied. Paste it into your email.', false);
+      setStatus(status, 'Copied. Please reach out :)', false);
     }, function () {
       setStatus(status, 'The browser blocked clipboard access. Copy the address by hand.', true);
     });
