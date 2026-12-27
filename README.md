@@ -18,7 +18,7 @@ TODO:
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
-skill (© Jane Street Group, LLC, MIT, see `skill/LICENSE.md`) and spaced repetition from .....
+skill (© Jane Street Group, LLC, MIT, see `skill/LICENSE.md`) and spaced repetition from the [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) algorithm (ts-fsrs, © 2026 Open Spaced Repetition, MIT, see `ts-fsrs/ts-fsrs-LICENSE.txt`).
 
 ## Run
 
