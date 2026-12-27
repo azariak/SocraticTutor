@@ -277,6 +277,7 @@
       a.appendChild(name);
       a.appendChild(meta);
       li.appendChild(a);
+      li.appendChild(reminderButton(d));
       li.appendChild(pinButton(d, Store.putDeck));
       li.appendChild(trashButton('Delete deck', DELETE_DECK_QUESTION, function () {
         removeDeck(d.id, $('home-flash-status'));
@@ -514,12 +515,174 @@
     setStatus($('deck-status'), '', false);
   }
 
+  // ---------- Flashcards: review reminders ----------
+  // A browser notification to review a deck, on a schedule set on its deck page. Browsers show these only
+  // while the app is open in a tab, so the schedule is checked here every 30 seconds. A reminder that came
+  // due while the app was closed shows once, when the app next opens; any other missed times are skipped.
+  var REMINDER_CHECK_MS = 30000;
+  var REMINDER_DEFAULT_TIME = '09:00';
+  var reminderDeckId = null; // set by the Home bell: the deck page opens its reminder panel
+
+  function notificationsSupported() {
+    return typeof window.Notification === 'function';
+  }
+
+  function formatWhen(date) {
+    return date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // Shows one reminder if the browser allows notifications. Clicking it opens the deck's study page.
+  function showReminder(deck, due) {
+    if (!notificationsSupported() || Notification.permission !== 'granted') return;
+    try {
+      var n = new Notification('Time to review: ' + deck.name, {
+        body: plural(due, 'card') + ' due now.',
+        tag: 'reminder-' + deck.id,
+        icon: 'assets/favicon.svg'
+      });
+      n.onclick = function () {
+        window.focus();
+        location.hash = '#/d/' + deck.id + '/study';
+        n.close();
+      };
+    } catch (err) { /* some browsers show notifications only through a service worker */ }
+  }
+
+  // Runs on a timer. A reminder that is due moves to its next time whether or not it could be shown, so
+  // turning notifications on later does not replay old reminders. A deck with nothing due gets no notice.
+  function checkReminders() {
+    var now = new Date();
+    Store.getDecks().forEach(function (deck) {
+      var r = deck.reminder;
+      var when = r && new Date(r.nextAt);
+      if (!r || isNaN(when) || when > now) return;
+      var due = dueCount(deck, now);
+      if (due) showReminder(deck, due);
+      deck.reminder = Object.assign({}, r, { nextAt: Reminders.nextAfter(r, when, now).toISOString() });
+      Store.putDeck(deck);
+    });
+  }
+
+  // The Home bell for a deck: it opens the deck page with the reminder panel open.
+  function reminderButton(deck) {
+    var btn = $('bell-btn').content.firstElementChild.cloneNode(true);
+    var label = deck.reminder ? 'Review reminder: ' + Reminders.describe(deck.reminder) : 'Review reminder: off';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', deck.reminder ? 'true' : 'false');
+    btn.title = label;
+    btn.addEventListener('click', function () {
+      reminderDeckId = deck.id;
+      location.hash = '#/d/' + deck.id;
+    });
+    return btn;
+  }
+
+  // The deck page's Reminders button (filled while a reminder is set) and the note under the panel's form.
+  function renderReminder(deck) {
+    var toggle = $('reminder-toggle');
+    toggle.setAttribute('aria-pressed', deck.reminder ? 'true' : 'false');
+    $('reminder-note').textContent = deck.reminder
+      ? Reminders.describe(deck.reminder) + '. Next: ' + formatWhen(new Date(deck.reminder.nextAt)) + '.'
+      : 'No reminder set.';
+  }
+
+  function setReminderPanel(open, deck) {
+    $('reminder-panel').hidden = !open;
+    $('reminder-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      fillReminderForm(deck);
+      setStatus($('reminder-status'), '', false);
+    }
+  }
+
+  // Puts the deck's saved reminder into the form, or the defaults when it has none.
+  function fillReminderForm(deck) {
+    var r = deck.reminder || {};
+    $('reminder-every').value = r.every || 'off';
+    $('reminder-time').value = r.time || REMINDER_DEFAULT_TIME;
+    $('reminder-weekday').value = String(r.weekday != null ? r.weekday : 1);
+    $('reminder-monthday').value = String(r.monthDay || 1);
+    $('reminder-days').value = String(r.days || 3);
+    showReminderFields();
+  }
+
+  // Shows only the inputs the chosen kind needs.
+  function showReminderFields() {
+    var every = $('reminder-every').value;
+    $('reminder-time-field').hidden = every === 'off';
+    $('reminder-weekday-field').hidden = every !== 'weekly';
+    $('reminder-monthday-field').hidden = every !== 'monthly';
+    $('reminder-custom-field').hidden = every !== 'custom';
+    $('reminder-save').textContent = every === 'off' ? 'Turn off reminder' : 'Save reminder';
+  }
+
+  // Saves the panel's choice to the deck. The deck's updatedAt is left alone, so Home order does not change.
+  function saveReminder(id) {
+    var deck = Store.getDeck(id);
+    if (!deck) return;
+    var status = $('reminder-status');
+    var every = $('reminder-every').value;
+    if (every === 'off') {
+      delete deck.reminder;
+      if (!Store.putDeck(deck)) {
+        setStatus(status, 'Could not save: browser storage is full or blocked.', true);
+        return;
+      }
+      Analytics.track('deck_reminder', { frequency: 'off' });
+      renderReminder(deck);
+      setStatus(status, 'Reminder turned off.', false);
+      return;
+    }
+    var rule = Reminders.normalize({
+      every: every,
+      time: $('reminder-time').value,
+      weekday: $('reminder-weekday').value,
+      monthDay: $('reminder-monthday').value,
+      days: $('reminder-days').value
+    });
+    if (!rule) return;
+    rule.nextAt = Reminders.firstAt(rule, new Date()).toISOString();
+    deck.reminder = rule;
+    if (!Store.putDeck(deck)) {
+      setStatus(status, 'Could not save: browser storage is full or blocked.', true);
+      return;
+    }
+    Analytics.track('deck_reminder', { frequency: rule.every });
+    renderReminder(deck);
+    setStatus(status, 'Saved. Next reminder: ' + formatWhen(new Date(rule.nextAt)) + '.', false);
+    askNotificationPermission(status);
+  }
+
+  // Browsers ask for notification permission only from a click, which saving is. A refusal is said plainly.
+  function askNotificationPermission(statusEl) {
+    if (!notificationsSupported()) {
+      setStatus(statusEl, 'Saved, but this browser cannot show notifications.', true);
+      return;
+    }
+    var blocked = function (permission) {
+      if (permission !== 'granted') setStatus(statusEl, 'Saved, but notifications are blocked for this site. Allow them in your browser\u2019s site settings.', true);
+    };
+    if (Notification.permission === 'default') Notification.requestPermission().then(blocked, function () {});
+    else blocked(Notification.permission);
+  }
+
   function renderDeck(id) {
     var deck = Store.getDeck(id);
     if (!deck) return;
 
     $('deck-name').value = deck.name;
     showPinState($('deck-pin'), deck);
+    renderReminder(deck);
+    // The reminder panel belongs to one deck: going to another deck closes it. The Home bell opens it here.
+    var panel = $('reminder-panel');
+    if (panel.dataset.deckId !== id) {
+      panel.dataset.deckId = id;
+      setReminderPanel(false, deck);
+    }
+    if (reminderDeckId === id) {
+      reminderDeckId = null;
+      setReminderPanel(true, deck);
+    }
     // "Back to chat" for a deck made from a chat that still exists. Decks made before the chat was
     // recorded are matched by name, since such a deck starts with its chat's topic as its name.
     var source = (deck.sourceSessionId && Store.getSession(deck.sourceSessionId)) ||
@@ -1865,6 +2028,8 @@
   function init() {
     Examples.seed(); // when there are no chats or decks: an example chat and deck
     window.addEventListener('resize', fitHomeLists);
+    checkReminders(); // review reminders: check now, then every 30 seconds while the app is open
+    setInterval(checkReminders, REMINDER_CHECK_MS);
     // A magnifier (beside Past topics on phones, beside New deck otherwise) opens search; clicked
     // again, it closes and clears it. While it is open, pressing it must not blur the box first
     // (that would close it, and the click would then reopen it).
@@ -2012,6 +2177,16 @@
       if (!deck) return;
       togglePin(deck, Store.putDeck, $('deck-status'));
       showPinState($('deck-pin'), deck);
+    });
+
+    $('reminder-toggle').addEventListener('click', function () {
+      var deck = Store.getDeck(currentDeckId());
+      if (deck) setReminderPanel($('reminder-panel').hidden, deck);
+    });
+    $('reminder-every').addEventListener('change', showReminderFields);
+    $('reminder-save').addEventListener('click', function () {
+      var id = currentDeckId();
+      if (id) saveReminder(id);
     });
 
     $('new-deck').addEventListener('click', newDeck);

@@ -12,14 +12,13 @@ TODO:
 - Link topics and flashcards?
 - Test import formatting instructions
 
-- Reminders to study decks
 - Lessons + Lesson store
 - Configure LLM in API settings
 - Privacy policy
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
-skill (© Jane Street Group, LLC, MIT, see `skill/LICENSE.md`).
+skill (© Jane Street Group, LLC, MIT, see `skill/LICENSE.md`) and spaced repetition from .....
 
 ## Run
 
@@ -69,6 +68,8 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Rich card text:** card sides show rendered Markdown and LaTeX until clicked. While editing, a "Rich text" checkbox in the box's corner switches between the raw text and a preview.
 - **Modify with AI:** describe changes to a deck (e.g. "make card 3 simpler"; the AI sees the same card numbers), then review the proposed changes. Each has a checkbox, all ticked by default, with an "All changes" toggle; only ticked changes are applied. Edited and untouched cards keep their review history. The Ask AI button shows when it is waiting.
 - **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.
+- **Review reminders:** on a deck page, the Reminders button sets a daily, weekly, monthly or custom browser notification ("Time to review: [deck]", with how many cards are due). Clicking it opens the deck's study page. The bell on a deck's Home row shows that it has a reminder. The first saved reminder asks for notification permission. Notifications appear only while Fluent is open in a tab, and a due reminder is skipped if the deck has nothing due.
+- **Message votes:** thumbs up or down on the tutor's latest reply, which can be removed by clicking again.
 - **Math:** LaTeX in chats, the card editor and study cards: `$...$`, `$$...$$`, `\(...\)`, `\[...\]` (KaTeX).
 - **Drawing input:** the Draw button (home and chat) opens a resizable whiteboard (Excalidraw) with the pen selected; "Add to chat" places the drawing above the box, so you can add text, then send. The board keeps its drawing in this browser, and clicking outside it closes it.
 - **Whiteboard theme:** the board opens in the site's light or dark mode until you switch it in the board's own menu, which it then remembers. Drawings added to chat match the board's mode.
@@ -80,6 +81,8 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Analytics:** Google Tag Manager receives product events (chats started, messages sent, decks made, cards reviewed and more), never what you write. See [docs/ANALYTICS.md](docs/ANALYTICS.md).
 - **Hosted model:** on Cloudflare, the site can provide a model with its owner's key; your own key is the fallback.
 - **Feedback:** copy the feedback email from the About panel.
+- **Open source and privacy:** the About panel links the GitHub repository and the [privacy policy](privacy.html), both shown on its bottom line.
+- **404 page:** unknown addresses show a page that matches the app, with a link back to Home.
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.
 - **Import:** add chats and decks from a spreadsheet laid out like the export, in Settings. Nothing is deleted or changed; exact matches of what you already have are skipped. Cards keep their exported review state.
 - **Delete messages:** a faint trash icon beside each of your messages removes it and the tutor's reply.

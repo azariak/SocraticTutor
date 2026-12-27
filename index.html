@@ -264,6 +264,13 @@
         <div class="deck-actions">
           <a class="btn primary" id="deck-study" href="#/" hidden>Study</a>
           <button type="button" class="btn" id="amend-toggle" aria-expanded="false" aria-controls="amend-panel">Modify with AI</button>
+          <button type="button" class="btn with-icon reminder-toggle" id="reminder-toggle" aria-expanded="false" aria-controls="reminder-panel" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="bell-body" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>Reminders</span>
+          </button>
           <button type="button" class="btn danger with-icon" id="deck-delete">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18"/>
@@ -281,6 +288,52 @@
           </button>
         </div>
         <p id="deck-status" class="status" role="status"></p>
+
+        <!-- Review reminders: opened by the Reminders button above (or the bell on Home) -->
+        <div class="reminder" id="reminder-panel" hidden>
+          <p class="muted">Get a browser notification to review this deck. Reminders show while Fluent is open in a tab.</p>
+          <div class="field">
+            <label for="reminder-every">How often</label>
+            <select id="reminder-every">
+              <option value="off">Off</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="field" id="reminder-time-field">
+            <label for="reminder-time">Time</label>
+            <input id="reminder-time" type="time" value="09:00">
+          </div>
+          <div class="field" id="reminder-weekday-field" hidden>
+            <label for="reminder-weekday">Day of the week</label>
+            <select id="reminder-weekday">
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+              <option value="0">Sunday</option>
+            </select>
+          </div>
+          <div class="field" id="reminder-monthday-field" hidden>
+            <label for="reminder-monthday">Day of the month</label>
+            <select id="reminder-monthday">
+              <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option><option value="4">4th</option><option value="5">5th</option><option value="6">6th</option><option value="7">7th</option><option value="8">8th</option><option value="9">9th</option><option value="10">10th</option><option value="11">11th</option><option value="12">12th</option><option value="13">13th</option><option value="14">14th</option><option value="15">15th</option><option value="16">16th</option><option value="17">17th</option><option value="18">18th</option><option value="19">19th</option><option value="20">20th</option><option value="21">21st</option><option value="22">22nd</option><option value="23">23rd</option><option value="24">24th</option><option value="25">25th</option><option value="26">26th</option><option value="27">27th</option><option value="28">28th</option>
+            </select>
+          </div>
+          <div class="field" id="reminder-custom-field" hidden>
+            <label for="reminder-days">Every how many days</label>
+            <input id="reminder-days" type="number" min="1" max="365" value="3">
+          </div>
+          <div class="deck-actions">
+            <button type="button" class="btn primary" id="reminder-save">Save reminder</button>
+          </div>
+          <p class="muted" id="reminder-note"></p>
+          <p id="reminder-status" class="status" role="status"></p>
+        </div>
 
         <!-- Modify with AI: opened by its button in the row above -->
         <div class="amend">
@@ -528,7 +581,7 @@
           <a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">FSRS</a>
           algorithm (ts-fsrs), © 2026 Open Spaced Repetition, used under the MIT License (<a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">license</a>).</p>
       </details>
-        <p>© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a></p>
+        <p class="about-foot">© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a> · <a href="https://github.com/azariak/SocraticTutor" target="_blank" rel="noopener">GitHub</a> · <a href="privacy.html">Privacy policy</a></p>
       </div>
     </div>
   </aside>
@@ -583,6 +636,16 @@
   </template>
 
   <!-- Per-row "Create flashcards" icon on Home, cloned by app.js -->
+  <!-- Per-row review reminder (bell) on Home for decks, cloned by app.js; filled while a reminder is set -->
+  <template id="bell-btn">
+    <button type="button" class="icon-btn row-action reminder-btn">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="bell-body" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+    </button>
+  </template>
+
   <!-- Per-row pin icon on Home (topics and decks), cloned by app.js; filled while pinned -->
   <template id="pin-btn">
     <button type="button" class="icon-btn row-action pin-btn">
@@ -609,6 +672,7 @@
   <script src="js/llm.js"></script>
   <script src="ts-fsrs/ts-fsrs.umd.js"></script>
   <script src="js/flashcards.js"></script>
+  <script src="js/reminders.js"></script>
   <script src="js/export.js"></script>
   <script src="js/board.js"></script>
   <script src="js/examples.js"></script>

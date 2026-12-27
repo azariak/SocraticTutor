@@ -606,6 +606,19 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
 /* A pinned row's pin stays visible and filled. */
 .pin-btn[aria-pressed="true"] { opacity: 1; }
 .pin-btn[aria-pressed="true"] .pin-head { fill: currentColor; }
+/* A row with a review reminder keeps its bell visible, in a softer accent with a light fill. */
+.reminder-btn[aria-pressed="true"] { opacity: 0.7; color: var(--accent); }
+.reminder-btn[aria-pressed="true"] .bell-body { fill: currentColor; fill-opacity: 0.25; }
+.reminder-toggle[aria-pressed="true"] { color: var(--accent); }
+.reminder-toggle[aria-pressed="true"] .bell-body { fill: currentColor; fill-opacity: 0.35; }
+/* The deck page's reminder panel: its own box under the deck's buttons. */
+.reminder { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.reminder[hidden], .reminder .field[hidden] { display: none; }
+.reminder .field { margin-bottom: 10px; }
+.reminder .muted { margin: 0 0 10px; font-size: 14px; }
+.reminder .deck-actions { margin-top: 4px; }
+#reminder-note { margin: 10px 0 0; font-size: 14px; }
+#reminder-status:empty { display: none; }
 .history-item {
   flex: 1;
   min-width: 0;
@@ -933,6 +946,7 @@ main.wrap { max-width: 960px; }
 
 .about { font-size: 14px; flex: 1; display: flex; flex-direction: column; }
 .about-credit { margin-top: auto; } /* pinned to the bottom of the panel */
+.about-foot { text-align: right; margin: 12px 0 0; } /* copyright and links, bottom right */
 .feedback-email { font-family: var(--mono); font-size: 14px; word-break: break-all; margin: 0 0 12px; }
 .about p { margin: 0 0 12px; }
 /* Small uppercase section label inside side panels ("LLM settings", "Credit"). */
