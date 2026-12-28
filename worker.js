@@ -56,7 +56,12 @@ async function signedVisitorIp(request) {
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    // The old address for the app: send visitors to fluent.azariak.com, keeping the path and query.
+    if (url.hostname === 'socratictutor.azariak.com') {
+      return Response.redirect('https://fluent.azariak.com' + path + url.search, 308);
+    }
     if (path === '/api/config') return Response.json(publicConfig(env));
     if (path === '/api/llm' && request.method === 'POST') return callModel(request, env);
     if (path.startsWith('/api/')) return error(404, 'Not found.');
