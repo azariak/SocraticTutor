@@ -1104,3 +1104,7 @@ main.wrap { max-width: 960px; }
 /* The checklist sits behind the Settings and About drawers (z-index 10), not above them. */
 .driver-checklist.checklist-ring { z-index: 8; }
 
+/* The checklist's × keeps the site's text colour on hover and focus (the library makes it near-black). */
+.driver-checklist.checklist-ring .driver-checklist-close-btn:hover,
+.driver-checklist.checklist-ring .driver-checklist-close-btn:focus-visible { color: var(--fg); }
+
