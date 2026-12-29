@@ -59,6 +59,7 @@
     var topDeck = global.Store && global.Store.getDecks()[0];
     var list = [
       { popover: {
+        showButtons: ['next', 'close'], // no Back on the first step
         title: 'Welcome to Fluent',
         description: 'Fluent teaches any topic by asking questions, then keeps what you learn with flashcards that schedule their own reviews. Here is a quick look around.'
       } },
