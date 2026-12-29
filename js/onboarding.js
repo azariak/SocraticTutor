@@ -98,10 +98,13 @@
       title: 'Get started',
       description: 'Try each step. Each one ticks off as you do it.',
       launcherText: 'Get started',
+      className: 'checklist-ring checklist-celebration',
+      progressText: '{{percent}}% complete',
+      launcherProgressText: '{{percent}}%',
       position: 'bottom-right',
       offset: { x: 16, y: 36 },
-      completeTitle: 'You\u2019re set up',
-      completeDescription: 'Every step is done. Your progress stays in this browser.',
+      completeTitle: 'You\u2019re all set! \uD83C\uDF89',
+      completeDescription: 'Nice work. You\u2019re ready to go.',
       items: items(),
       onEvent: function (ev) {
         if (ev.type === 'tour_ended') mark('toured');
