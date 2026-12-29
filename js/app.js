@@ -347,16 +347,37 @@
     else createFlashcards(id);
   }
 
-  // A deck from scratch, opened ready to name.
+  // A deck from scratch, opened ready to name. Until it has a card or a name of its own, it is only a
+  // draft in memory: it is not saved, so it never shows on Home. Leaving the page drops it.
+  var draftDeck = null;
+
+  function isUntitledEmpty(deck) {
+    return deck.name === 'Untitled deck' && deck.cards.length === 0;
+  }
+
+  // The deck with this id: a saved deck, or the draft.
+  function getDeck(id) {
+    var saved = Store.getDeck(id);
+    if (saved) return saved;
+    return draftDeck && draftDeck.id === id ? draftDeck : null;
+  }
+
+  // Saves a deck. A draft is saved only once it is no longer untitled and empty.
+  function saveDeck(deck) {
+    if (draftDeck && draftDeck.id === deck.id) {
+      if (isUntitledEmpty(deck)) return true; // stays a draft
+      draftDeck = null;
+      if (!Store.putDeck(deck)) return false;
+      Analytics.track('deck_create', { source: 'from_scratch', card_count: deck.cards.length });
+      return true;
+    }
+    return Store.putDeck(deck);
+  }
+
   function newDeck() {
     var now = nowISO();
-    var deck = { id: Store.uid(), name: 'Untitled deck', createdAt: now, updatedAt: now, cards: [] };
-    if (!Store.putDeck(deck)) {
-      setStatus($('home-flash-status'), 'Could not create a deck: browser storage is full or blocked.', true);
-      return;
-    }
-    Analytics.track('deck_create', { source: 'from_scratch', card_count: 0 });
-    location.hash = '#/d/' + deck.id;
+    draftDeck = { id: Store.uid(), name: 'Untitled deck', createdAt: now, updatedAt: now, cards: [] };
+    location.hash = '#/d/' + draftDeck.id;
   }
 
   function plural(n, word) {
@@ -453,11 +474,11 @@
 
   // Saves a change to one deck. mutate() edits the deck object in place.
   function updateDeck(id, mutate) {
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     if (!deck) return false;
     mutate(deck);
     deck.updatedAt = nowISO();
-    if (!Store.putDeck(deck)) {
+    if (!saveDeck(deck)) {
       setStatus($('deck-status'), 'Could not save: browser storage is full or blocked.', true);
       return false;
     }
@@ -474,7 +495,8 @@
   var DELETE_DECK_QUESTION = 'Delete this deck and its cards?';
 
   function removeDeck(id, statusEl) {
-    var snapshot = Store.getDeck(id);
+    if (draftDeck && draftDeck.id === id) { draftDeck = null; return true; } // a draft was never saved
+    var snapshot = getDeck(id);
     if (Store.deleteDeck(id)) {
       Analytics.track('item_delete', { item_type: 'deck' });
       if (snapshot) offerUndo('Deck deleted', function () { return Store.putDeck(snapshot); });
@@ -635,7 +657,7 @@
   // Saves one side of a card. An empty side is refused and the old text comes back.
   function saveCardText(cardId, side, value) {
     var id = currentDeckId();
-    var deck = id ? Store.getDeck(id) : null;
+    var deck = id ? getDeck(id) : null;
     var card = deck && findCard(deck, cardId);
     if (!card) return;
     var clean = Flashcards.cleanText(value);
@@ -754,13 +776,13 @@
 
   // Saves the panel's choice to the deck. The deck's updatedAt is left alone, so Home order does not change.
   function saveReminder(id) {
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     if (!deck) return;
     var status = $('reminder-status');
     var every = $('reminder-every').value;
     if (every === 'off') {
       delete deck.reminder;
-      if (!Store.putDeck(deck)) {
+      if (!saveDeck(deck)) {
         setStatus(status, 'Could not save: browser storage is full or blocked.', true);
         return;
       }
@@ -779,7 +801,7 @@
     if (!rule) return;
     rule.nextAt = Reminders.firstAt(rule, new Date()).toISOString();
     deck.reminder = rule;
-    if (!Store.putDeck(deck)) {
+    if (!saveDeck(deck)) {
       setStatus(status, 'Could not save: browser storage is full or blocked.', true);
       return;
     }
@@ -803,7 +825,7 @@
   }
 
   function renderDeck(id) {
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     if (!deck) return;
 
     $('deck-name').value = deck.name;
@@ -893,7 +915,7 @@
     var show = !!amend && amend.deckId === id;
     $('amend-preview').hidden = !show;
     if (!show) return;
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     var list = $('amend-list');
     list.replaceChildren();
     amend.ops.forEach(function (op, i) {
@@ -951,7 +973,7 @@
   }
 
   async function askAI(id) {
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     var text = $('amend-instructions').value.trim();
     var statusEl = $('amend-status');
     if (!deck) return;
@@ -1032,7 +1054,7 @@
   //   revealed: the answer is showing, and the card can be graded
   //   done:     the queue is empty
   function startStudy(deckId) {
-    var deck = Store.getDeck(deckId);
+    var deck = getDeck(deckId);
     var now = new Date();
     var due = deck.cards
       .filter(function (c) { return Flashcards.isDue(c.fsrs, now); })
@@ -1067,7 +1089,7 @@
   }
 
   function renderStudy(id) {
-    var deck = Store.getDeck(id);
+    var deck = getDeck(id);
     if (!deck) return;
     if (!study || study.data.deckId !== id) {
       startStudy(id);
@@ -1115,7 +1137,7 @@
   // Records a rating with FSRS, saves the deck, and moves to the next card.
   function gradeCard(ratingName) {
     if (!study || !study.is('revealed')) return;
-    var deck = Store.getDeck(study.data.deckId);
+    var deck = getDeck(study.data.deckId);
     var card = deck && study.data.ids.length ? findCard(deck, study.data.ids[0]) : null;
     if (!card) { renderStudy(study.data.deckId); return; }
 
@@ -1620,7 +1642,7 @@
       location.hash = '#/'; // unknown id: fall back to home (fires hashchange again)
       return;
     }
-    if (deck && !Store.getDeck(deck.id)) {
+    if (deck && !getDeck(deck.id)) {
       location.hash = '#/';
       return;
     }
@@ -1653,7 +1675,7 @@
     if (!matchMedia('(hover: hover)').matches) return;
     if (deck && !deck.study) {
       // A deck with no cards yet is new: name it first.
-      var d = Store.getDeck(deck.id);
+      var d = getDeck(deck.id);
       if (d && !d.cards.length) { $('deck-name').focus(); $('deck-name').select(); }
     } else if (!deck) {
       $(id ? 'session-input' : $('home-search').hidden ? 'home-input' : 'search-input').focus({ preventScroll: true });
@@ -2322,14 +2344,14 @@
       showPinState($('session-pin'), sess);
     });
     $('deck-pin').addEventListener('click', function () {
-      var deck = Store.getDeck(currentDeckId());
+      var deck = getDeck(currentDeckId());
       if (!deck) return;
-      togglePin(deck, Store.putDeck, $('deck-status'));
+      togglePin(deck, saveDeck, $('deck-status'));
       showPinState($('deck-pin'), deck);
     });
 
     $('reminder-toggle').addEventListener('click', function () {
-      var deck = Store.getDeck(currentDeckId());
+      var deck = getDeck(currentDeckId());
       if (deck) setReminderPanel($('reminder-panel').hidden, deck);
     });
     $('reminder-every').addEventListener('change', showReminderFields);
