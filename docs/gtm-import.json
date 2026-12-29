@@ -564,7 +564,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|item_restore|connection_test|data_export|data_import|tour_open|message_vote)$"
+                "value": "^(chat_start|message_send|tutor_reply|skill_progress|llm_error|map_refresh|message_delete|deck_create|deck_ai_edit|card_change|study_start|card_review|study_complete|item_pin|item_delete|item_restore|connection_test|data_export|data_import|tour_open|message_vote|checklist_item)$"
               }
             ]
           }

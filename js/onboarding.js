@@ -48,12 +48,22 @@
     return !!saved()[name];
   }
 
-  // Records that the user did something, then re-checks the items.
+  // The checklist items, by the flag that completes them. Only their names go to analytics.
+  var ITEM_FOR_FLAG = { toured: 'tour', chat: 'chat', deck: 'deck', study: 'study' };
+
+  function itemsDone(s) {
+    return Object.keys(ITEM_FOR_FLAG).filter(function (k) { return !!s[k]; }).length;
+  }
+
+  // Records that the user did something, then re-checks the items. An item's first completion is sent to analytics.
   function mark(name) {
     var s = saved();
     if (s[name]) return;
     s[name] = true;
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    if (ITEM_FOR_FLAG[name] && global.Analytics) {
+      global.Analytics.track('checklist_item', { item: ITEM_FOR_FLAG[name], items_done: itemsDone(s) });
+    }
     refresh();
   }
 
