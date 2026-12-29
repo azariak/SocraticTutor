@@ -1,7 +1,6 @@
 # Socratic Tutor
 
 TODO:
-- Test spaced repetition, make flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database, betterauth?)
 - Add modalities (voice mode, voice input/output)
 - Rewrite all AI generated text
@@ -13,6 +12,7 @@ TODO:
 - better default promts that are custome for modify with ai
 - when nothing is do in decks, option to review anyway
 - Better error handling
+- Browser extension for creating decks from sites
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -63,6 +63,7 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Chat layout:** the input stays at the bottom, replies are followed smoothly while you are at the end, and long messages from you collapse with an arrow to expand them.
 - **Flashcards from chats:** the LLM turns a conversation into a deck of cards.
 - **Decks:** create from scratch, rename, add cards, delete cards. Cards are numbered and edited in place.
+- **Deck settings:** each deck has its own FSRS settings (Deck settings button on its page). Changing the flashcard defaults in Settings affects only new decks; existing decks keep theirs.
 - **Rich card text:** card sides show rendered Markdown and LaTeX until clicked. While editing, a "Rich text" checkbox in the box's corner switches between the raw text and a preview.
 - **Modify with AI:** describe changes to a deck (e.g. "make card 3 simpler"; the AI sees the same card numbers), then review the proposed changes. Each has a checkbox, all ticked by default, with an "All changes" toggle; only ticked changes are applied. Edited and untouched cards keep their review history. The Ask AI button shows when it is waiting.
 - **Study with FSRS:** shows due cards, rates Again/Hard/Good/Easy, previews each next interval. Space shows the answer; 1 to 4 rates it.

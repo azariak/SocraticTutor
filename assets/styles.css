@@ -703,6 +703,11 @@ main.wrap { max-width: 960px; }
 .deck-name:hover { border-color: var(--line); }
 .deck-name:focus { border-color: var(--focus); background: var(--surface); outline: none; }
 .deck-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+/* Deck page: wide enough for all the deck buttons on one line. The left edge stays where it was (centred at 680px). */
+@media (min-width: 1000px) {
+  #view-deck .chat { max-width: 840px; margin: 0 auto 0 calc(50% - 340px); }
+}
+.deck-actions .btn { padding-inline: 10px; }
 /* Pin on the deck page (a button like its neighbours) and in the chat bar (after Create flashcards). */
 .deck-pin, .btn.with-icon { display: inline-flex; align-items: center; gap: 6px; }
 /* Create flashcards while the cards are being made: a spinning arc replaces the cards icon. */

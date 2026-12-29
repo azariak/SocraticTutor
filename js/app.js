@@ -268,6 +268,7 @@
         sourceSessionId: sess.id, // the chat it came from, for the deck page's "Back to chat"
         createdAt: now,
         updatedAt: now,
+        fsrsSettings: fcSettings(), // a copy of the site settings, which this deck keeps
         cards: cards.map(function (c) {
           return { id: Store.uid(), front: c.front, back: c.back, createdAt: now, fsrs: Flashcards.newCard(new Date(now)) };
         })
@@ -376,7 +377,7 @@
 
   function newDeck() {
     var now = nowISO();
-    draftDeck = { id: Store.uid(), name: 'Untitled deck', createdAt: now, updatedAt: now, cards: [] };
+    draftDeck = { id: Store.uid(), name: 'Untitled deck', createdAt: now, updatedAt: now, cards: [], fsrsSettings: fcSettings() };
     location.hash = '#/d/' + draftDeck.id;
   }
 
@@ -1124,7 +1125,7 @@
     // The answer is written into the page only after it is revealed, so it cannot be seen early.
     Render.setText($('study-back-text'), study.is('revealed') ? card.back : '');
     if (study.is('revealed')) {
-      var pv = Flashcards.previews(card.fsrs, now, fcSettings());
+      var pv = Flashcards.previews(card.fsrs, now, deckSettings(deck));
       $('study-grades').querySelectorAll('[data-rating]').forEach(function (b) {
         b.querySelector('small').textContent = fmtInterval(pv[b.dataset.rating]);
       });
@@ -1148,7 +1149,7 @@
 
     var stateBefore = CARD_STATES[card.fsrs.state] || 'unknown';
     var now = new Date();
-    card.fsrs = Flashcards.review(card.fsrs, ratingName, now, fcSettings());
+    card.fsrs = Flashcards.review(card.fsrs, ratingName, now, deckSettings(deck));
     deck.updatedAt = nowISO();
     if (!Store.putDeck(deck)) {
       setStatus($('study-status'), 'Could not save this rating: browser storage is full or blocked.', true);
@@ -1696,6 +1697,11 @@
       return;
     }
     if (!deck || !deck.study) study = null; // leaving study: the next visit starts a fresh queue
+    // The deck settings drawer belongs to one deck: leaving it, or going to another deck, closes it.
+    var dkDrawer = $('deck-settings');
+    if (dkDrawer.classList.contains('open') && (!deck || deck.study || dkDrawer.dataset.deckId !== deck.id)) {
+      setDrawer('deck-settings', false);
+    }
 
     var page = location.hash === '#/history' ? 'history' : location.hash === '#/flashcards' ? 'flashcards' : null;
     if (page !== listPage) {
@@ -1919,7 +1925,8 @@
 
   // ---------- Settings: flashcards ----------
 
-  // The settings in use: the saved ones, or the defaults if none are saved or they no longer check out.
+  // The site's flashcard settings: the saved ones, or the defaults if none are saved or they no longer check out.
+  // They are the defaults for new decks only. Each deck keeps its own copy (see deckSettings).
   function fcSettings() {
     try {
       return Flashcards.resolveSettings(Store.getFlashcardSettings());
@@ -1928,24 +1935,41 @@
     }
   }
 
-  // Says plainly whether the settings are the defaults, and enables Reset only when they are not.
+  // The FSRS fields are in two forms with the same layout: the site drawer (ids start with "fc-")
+  // and a deck's drawer (ids start with "dk-").
+  function readFsrsForm(p) {
+    return {
+      desiredRetention: $(p + 'retention').value,
+      learningSteps: $(p + 'learning').value,
+      relearningSteps: $(p + 'relearning').value,
+      maximumInterval: $(p + 'max-interval').value,
+      fuzz: $(p + 'fuzz').checked,
+      shortTerm: $(p + 'short-term').checked
+    };
+  }
+
+  function fillFsrsForm(p, s) {
+    $(p + 'retention').value = s.desiredRetention;
+    $(p + 'learning').value = s.learningSteps;
+    $(p + 'relearning').value = s.relearningSteps;
+    $(p + 'max-interval').value = s.maximumInterval;
+    $(p + 'fuzz').checked = s.fuzz;
+    $(p + 'short-term').checked = s.shortTerm;
+  }
+
+  // Says plainly whether the site settings are the defaults, and enables Reset only when they are not.
   function showDefaultNote(s) {
     var defaults = Flashcards.DEFAULTS;
     var isDefault = Object.keys(defaults).every(function (k) { return s[k] === defaults[k]; });
     $('fc-default-note').textContent = isDefault
-      ? 'You are using the default settings.'
-      : 'You are using custom settings. Reset to defaults to go back.';
+      ? 'These are the built-in defaults. They apply to new decks only.'
+      : 'Custom defaults for new decks. Reset to built-in defaults to go back.';
     $('fc-reset').disabled = isDefault;
   }
 
   function fillFlashcardForm() {
     var s = fcSettings();
-    $('fc-retention').value = s.desiredRetention;
-    $('fc-learning').value = s.learningSteps;
-    $('fc-relearning').value = s.relearningSteps;
-    $('fc-max-interval').value = s.maximumInterval;
-    $('fc-fuzz').checked = s.fuzz;
-    $('fc-short-term').checked = s.shortTerm;
+    fillFsrsForm('fc-', s);
     setStatus($('fc-status'), '', false);
     showDefaultNote(s);
   }
@@ -1955,27 +1979,79 @@
     var status = $('fc-status');
     var s;
     try {
-      s = Flashcards.resolveSettings({
-        desiredRetention: $('fc-retention').value,
-        learningSteps: $('fc-learning').value,
-        relearningSteps: $('fc-relearning').value,
-        maximumInterval: $('fc-max-interval').value,
-        fuzz: $('fc-fuzz').checked,
-        shortTerm: $('fc-short-term').checked
-      });
+      s = Flashcards.resolveSettings(readFsrsForm('fc-'));
     } catch (err) {
       setStatus(status, err.message, true);
       return;
     }
     var ok = Store.saveFlashcardSettings(s);
-    setStatus(status, ok ? 'Saved. New reviews use these settings.' : 'Could not save: browser storage is blocked or full.', !ok);
+    setStatus(status, ok ? 'Saved. New decks will use these settings; existing decks keep theirs.' : 'Could not save: browser storage is blocked or full.', !ok);
     showDefaultNote(s);
   }
 
   function resetFlashcardSettings() {
     Store.saveFlashcardSettings({});
     fillFlashcardForm();
-    setStatus($('fc-status'), 'Reset to the default settings.', false);
+    setStatus($('fc-status'), 'Reset to the built-in defaults.', false);
+  }
+
+  // ---------- Deck settings ----------
+
+  // A deck's own FSRS settings. Each deck gets a copy of the site settings when it is made (or, for decks
+  // saved before this existed, at startup: see adoptDeckSettings), so later site changes do not reach it.
+  function deckSettings(deck) {
+    try {
+      return Flashcards.resolveSettings(deck && deck.fsrsSettings ? deck.fsrsSettings : fcSettings());
+    } catch (err) {
+      return fcSettings();
+    }
+  }
+
+  // Gives every saved deck that has no settings the site settings in effect now. Run once at startup,
+  // before any site setting can change, so existing decks keep the settings they were studied with.
+  function adoptDeckSettings() {
+    var s = fcSettings();
+    Store.getDecks().forEach(function (d) {
+      if (!d.fsrsSettings) {
+        d.fsrsSettings = s;
+        Store.putDeck(d);
+      }
+    });
+  }
+
+  function fillDeckForm(deck) {
+    fillFsrsForm('dk-', deckSettings(deck));
+    $('deck-settings').dataset.deckId = deck.id;
+    setStatus($('dk-status'), '', false);
+  }
+
+  // Runs on each change. Saves through saveDeck, so an untitled draft stays a draft.
+  function persistDeckSettings() {
+    var deck = getDeck(currentDeckId());
+    if (!deck) return;
+    var status = $('dk-status');
+    var s;
+    try {
+      s = Flashcards.resolveSettings(readFsrsForm('dk-'));
+    } catch (err) {
+      setStatus(status, err.message, true);
+      return;
+    }
+    deck.fsrsSettings = s;
+    var ok = saveDeck(deck);
+    setStatus(status, ok ? 'Saved. Only this deck uses these settings.' : 'Could not save: browser storage is blocked or full.', !ok);
+  }
+
+  function resetDeckSettings() {
+    var deck = getDeck(currentDeckId());
+    if (!deck) return;
+    deck.fsrsSettings = fcSettings();
+    if (!saveDeck(deck)) {
+      setStatus($('dk-status'), 'Could not save: browser storage is blocked or full.', true);
+      return;
+    }
+    fillDeckForm(deck);
+    setStatus($('dk-status'), 'This deck now uses the site settings.', false);
   }
 
   // ---------- Settings: export ----------
@@ -2144,6 +2220,7 @@
             name: d.name,
             createdAt: nowIso,
             updatedAt: nowIso,
+            fsrsSettings: fcSettings(),
             cards: cards.map(function (c) {
               return { id: Store.uid(), front: c.front, back: c.back, createdAt: nowIso, fsrs: importedFsrs(c.review, now) };
             })
@@ -2170,8 +2247,8 @@
       });
   }
 
-  // Right-hand sidebars (Settings, About). One is open at a time.
-  var DRAWER_OPENERS = { settings: 'settings-open', about: 'about-open' };
+  // Right-hand sidebars (Settings, Deck settings, About). One is open at a time.
+  var DRAWER_OPENERS = { settings: 'settings-open', 'deck-settings': 'deck-settings-open', about: 'about-open' };
 
   function setDrawer(id, open) {
     var drawer = $(id);
@@ -2186,6 +2263,11 @@
     if (id === 'settings') {
       fillSettingsForm();
       fillFlashcardForm();
+    }
+    if (id === 'deck-settings') {
+      var deck = getDeck(currentDeckId());
+      if (!deck) return;
+      fillDeckForm(deck);
     }
     setDrawer(id, true);
     $(id).querySelector('[data-close]').focus();
@@ -2261,6 +2343,7 @@
 
   function init() {
     Examples.seed(); // when there are no chats or decks: an example chat and deck
+    adoptDeckSettings(); // decks saved before per-deck settings get the site settings they were using
     window.addEventListener('resize', fitHomeLists);
     checkReminders(); // review reminders: check now, then every 30 seconds while the app is open
     setInterval(checkReminders, REMINDER_CHECK_MS);
@@ -2500,6 +2583,9 @@
     $('fc-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
     $('fc-settings-form').addEventListener('change', persistFlashcardSettings);
     $('fc-reset').addEventListener('click', resetFlashcardSettings);
+    $('dk-settings-form').addEventListener('submit', function (e) { e.preventDefault(); });
+    $('dk-settings-form').addEventListener('change', persistDeckSettings);
+    $('dk-reset').addEventListener('click', resetDeckSettings);
     $('tour-open').addEventListener('click', openTour);
     $('export-btn').addEventListener('click', exportSpreadsheet);
     $('import-btn').addEventListener('click', function () { $('import-file').click(); });
