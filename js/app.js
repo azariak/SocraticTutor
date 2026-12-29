@@ -130,11 +130,50 @@
     return wrap;
   }
 
-  // Per-chat UI state. status: 'idle' -> 'sending' -> 'idle' or 'error'; sending again clears an error.
-  // sending: the message waiting for a reply. error: the message to show.
-  // retry: text from a failed send, put back into the (shared) input box once.
+  // Per-chat UI state, a machine per chat (js/machine.js):
+  //   idle -> sending -> idle | error. Sending again clears an error.
+  //   While sending, data.partial holds the reply as it streams in (it is a part of sending, not a state).
+  //   data.sending: the message waiting for a reply. data.error: the message to show.
+  //   data.retry: text from a failed send, put back into the (shared) input box once (TAKE_RETRY).
+  //   STORAGE_ERROR: a failed save outside a send (deleting a message), shown in the same banner.
+  var TURN_STATES = {
+    idle: { on: {
+      SEND: { to: 'sending', run: startSend },
+      STORAGE_ERROR: { to: 'error', run: setTurnError }
+    } },
+    sending: { on: {
+      PARTIAL: { to: 'sending', run: function (d, p) { d.partial = p; } },
+      REPLY: { to: 'idle', run: clearSending },
+      FAIL: { to: 'error', run: function (d, p) { clearSending(d); d.error = p.message; d.retry = p.retry || ''; } }
+    } },
+    error: { on: {
+      SEND: { to: 'sending', run: startSend },
+      STORAGE_ERROR: { to: 'error', run: setTurnError },
+      TAKE_RETRY: { to: 'error', run: function (d) { d.retry = ''; } }
+    } }
+  };
+
+  function startSend(d, p) {
+    d.sending = p.text;
+    d.sendingImage = p.image || '';
+    d.partial = '';
+    d.error = '';
+  }
+
+  function setTurnError(d, p) { d.error = p.message; }
+
+  function clearSending(d) {
+    d.sending = '';
+    d.sendingImage = '';
+    d.partial = '';
+  }
+
   function turn(id) {
-    return turns[id] || (turns[id] = { status: 'idle', sending: '', error: '', retry: '' });
+    return turns[id] || (turns[id] = Machine.create({
+      initial: 'idle',
+      data: function () { return { sending: '', sendingImage: '', partial: '', error: '', retry: '' }; },
+      states: TURN_STATES
+    }));
   }
 
   function sessionIdFromHash() {
@@ -150,25 +189,75 @@
 
   // ---------- Flashcards: making a deck from a chat ----------
 
-  var generating = {}; // session id -> true while its cards are being made
+  // One machine per chat that has made cards or tried to: idle -> generating -> idle | error.
+  // A chat with no entry is idle. The error text lives in the machine, so it is still there when
+  // you come back to that chat (it clears when you try again).
+  var flashJobs = {};
+
+  function flashState(sessionId) {
+    return flashJobs[sessionId] ? flashJobs[sessionId].state : 'idle';
+  }
+
+  function flashJob(sessionId) {
+    if (!flashJobs[sessionId]) {
+      flashJobs[sessionId] = Machine.create({
+        initial: 'idle',
+        data: function () { return { error: '' }; },
+        states: {
+          idle: { on: { START: { to: 'generating', run: function (d) { d.error = ''; } } } },
+          generating: { on: {
+            DONE: { to: 'idle' },
+            FAIL: { to: 'error', run: function (d, p) { d.error = p.message; } }
+          } },
+          error: { on: { START: { to: 'generating', run: function (d) { d.error = ''; } } } }
+        },
+        onChange: function () { renderFlashStatus(); showFlashcardsBusy(); }
+      });
+    }
+    return flashJobs[sessionId];
+  }
+
+  // The status line for flashcards: under the chat's button when you are in that chat, otherwise on
+  // Home. It is drawn from the machines on every render, so it is never kept as a stale element.
+  // flashStatusShown is the element this code last wrote, so it only clears its own message.
+  var flashStatusShown = null;
+
+  function renderFlashStatus() {
+    var id = sessionIdFromHash();
+    var el = $(id ? 'session-flash-status' : 'home-flash-status');
+    var text = '';
+    var bad = false;
+    if (id) {
+      if (flashState(id) === 'error') { text = flashJobs[id].data.error; bad = true; }
+    } else {
+      var ids = Object.keys(flashJobs);
+      var busy = ids.find(function (k) { return flashState(k) === 'generating'; });
+      var failed = ids.find(function (k) { return flashState(k) === 'error'; });
+      if (busy) text = 'Making flashcards from this conversation…';
+      else if (failed) { text = flashJobs[failed].data.error; bad = true; }
+    }
+    if (text) {
+      setStatus(el, text, bad);
+      flashStatusShown = el;
+    } else if (flashStatusShown) {
+      setStatus(flashStatusShown, '', false);
+      flashStatusShown = null;
+    }
+  }
 
   // Asks the LLM for cards based on the whole conversation, then saves them as a new deck.
   async function createFlashcards(sessionId) {
-    if (!sessionId || generating[sessionId]) return;
+    if (!sessionId || flashState(sessionId) === 'generating') return;
     var sess = Store.getSession(sessionId);
     if (!sess) return;
-    var statusEl = $(sessionIdFromHash() ? 'session-flash-status' : 'home-flash-status');
     if (!sess.messages.length) {
-      setStatus(statusEl, 'Chat about the topic first, then make flashcards from it.', true);
+      setStatus($(sessionIdFromHash() ? 'session-flash-status' : 'home-flash-status'), 'Chat about the topic first, then make flashcards from it.', true);
       return;
     }
 
     var startHash = location.hash;
-    generating[sessionId] = true;
-    // In the chat, the Create flashcards button itself shows the wait; on Home, the status line does.
-    if (sessionIdFromHash()) setStatus(statusEl, '', false);
-    else setStatus(statusEl, 'Making flashcards from this conversation…', false);
-    showFlashcardsBusy();
+    var job = flashJob(sessionId);
+    job.send('START'); // redraws the button (and the Home status line) from here on
     try {
       var reply = await LLM.callLLM(Flashcards.buildMessages(sess.messages), Flashcards.SYSTEM, Store.getSettings());
       var cards = Flashcards.parseCards(reply);
@@ -187,16 +276,13 @@
         throw new Error('The flashcards were made, but browser storage is full or blocked, so they were not saved.');
       }
       Analytics.track('deck_create', { source: 'from_chat', card_count: deck.cards.length, llm_mode: LLM.lastMode() });
-      setStatus(statusEl, '', false);
+      job.send('DONE'); // the button now shows "Go to flashcards"
       if (location.hash === startHash) location.hash = '#/d/' + deck.id; // still on the same page: open the new deck
       else if (!sessionIdFromHash() && !deckRouteFromHash()) renderHome(); // back on Home: show it in the list
     } catch (err) {
       Analytics.track('llm_error', { feature: 'flashcards', error_type: Analytics.errorType(err) });
-      setStatus(statusEl, (err && err.message) || 'Could not make flashcards.', true);
+      job.send('FAIL', { message: (err && err.message) || 'Could not make flashcards.' });
       showNotice(err);
-    } finally {
-      delete generating[sessionId];
-      showFlashcardsBusy();
     }
   }
 
@@ -235,12 +321,14 @@
   // cards are being made (also after leaving and coming back), back to normal once they are done.
   function showFlashcardsBusy() {
     var id = sessionIdFromHash();
-    var busy = !!(id && generating[id]);
+    var state = id ? flashState(id) : 'idle';
+    var busy = state === 'generating';
     var linked = !busy && id ? linkedDeck(id) : null; // a deck already made from this chat
     var btn = $('session-flashcards');
     btn.classList.toggle('busy', busy);
     btn.disabled = busy;
     btn.setAttribute('aria-busy', String(busy));
+    btn.dataset.state = state;
     $('session-flashcards-label').textContent = busy ? 'Creating flashcards…' : linked ? 'Go to flashcards' : 'Create flashcards';
   }
 
@@ -254,7 +342,7 @@
   // The chat's top-right button: opens the linked deck if there is one, otherwise makes cards.
   function onSessionFlashcardsClick() {
     var id = sessionIdFromHash();
-    var linked = id && !generating[id] ? linkedDeck(id) : null;
+    var linked = id && flashState(id) !== 'generating' ? linkedDeck(id) : null;
     if (linked) location.hash = '#/d/' + linked.id;
     else createFlashcards(id);
   }
@@ -355,7 +443,7 @@
 
   // ---------- Flashcards: one deck ----------
 
-  var study = null;          // { deckId, ids: cards still to review, total, done, revealed }
+  var study = null;          // a study machine (see startStudy): state front | revealed | done; data: deckId, ids, total, done
   var amend = null;          // { deckId, ops }: changes the AI proposed, waiting for Apply or Discard
 
   function currentDeckId() {
@@ -939,20 +1027,34 @@
 
   // ---------- Flashcards: study ----------
 
-  // Builds the day's queue: every card that is due now, earliest due first.
+  // Builds the day's queue: every card that is due now, earliest due first, as a study machine.
+  //   front:    the question is showing (no cards left means done from the start)
+  //   revealed: the answer is showing, and the card can be graded
+  //   done:     the queue is empty
   function startStudy(deckId) {
     var deck = Store.getDeck(deckId);
     var now = new Date();
     var due = deck.cards
       .filter(function (c) { return Flashcards.isDue(c.fsrs, now); })
       .sort(function (a, b) { return new Date(a.fsrs.due) - new Date(b.fsrs.due); });
-    study = {
-      deckId: deckId,
-      ids: due.map(function (c) { return c.id; }),
-      total: due.length,
-      done: 0,
-      revealed: false
-    };
+    var ids = due.map(function (c) { return c.id; });
+    // The queue shrinks when a card is graded (or was deleted, see CARD_GONE); the state follows it.
+    var nextOrDone = function (d) { return d.ids.length ? 'front' : 'done'; };
+    study = Machine.create({
+      initial: ids.length ? 'front' : 'done',
+      data: function () { return { deckId: deckId, ids: ids, total: ids.length, done: 0 }; },
+      states: {
+        front: { on: {
+          REVEAL: { to: 'revealed' },
+          CARD_GONE: { to: nextOrDone, run: function (d) { d.ids.shift(); } }
+        } },
+        revealed: { on: {
+          GRADE: { to: nextOrDone, run: function (d) { d.ids.shift(); d.done++; } },
+          CARD_GONE: { to: nextOrDone, run: function (d) { d.ids.shift(); } }
+        } },
+        done: { on: {} }
+      }
+    });
   }
 
   // The soonest time a card in this deck comes due again, as a label like "in 3h".
@@ -967,37 +1069,34 @@
   function renderStudy(id) {
     var deck = Store.getDeck(id);
     if (!deck) return;
-    if (!study || study.deckId !== id) {
+    if (!study || study.data.deckId !== id) {
       startStudy(id);
-      Analytics.track('study_start', { due_count: study.total });
+      Analytics.track('study_start', { due_count: study.data.total });
     }
     $('study-back').href = '#/d/' + id;
     $('study-done-back').href = '#/d/' + id;
 
     // Skip any queued card that was deleted since the queue was built.
     var card = null;
-    while (study.ids.length && !card) {
-      card = findCard(deck, study.ids[0]);
-      if (!card) study.ids.shift();
+    while (study.data.ids.length && !card) {
+      card = findCard(deck, study.data.ids[0]);
+      if (!card) study.send('CARD_GONE');
     }
 
+    // Which parts show (question, answer, grades, done panel) is set by CSS from this attribute.
+    $('view-study').dataset.state = study.state;
     var now = new Date();
-    $('study-card-wrap').hidden = !card;
-    $('study-done').hidden = !!card;
-    $('study-progress').textContent = card ? study.done + ' of ' + study.total + ' reviewed' : '';
+    $('study-progress').textContent = card ? study.data.done + ' of ' + study.data.total + ' reviewed' : '';
     if (!card) {
-      var text = study.total ? 'Done for now. ' + study.done + ' reviewed.' : 'Nothing is due right now.';
+      var text = study.data.total ? 'Done for now. ' + study.data.done + ' reviewed.' : 'Nothing is due right now.';
       $('study-done-text').textContent = [text, nextDueLabel(deck, now)].filter(Boolean).join(' ');
       return;
     }
 
     Render.setText($('study-front'), card.front);
     // The answer is written into the page only after it is revealed, so it cannot be seen early.
-    Render.setText($('study-back-text'), study.revealed ? card.back : '');
-    $('study-answer').hidden = !study.revealed;
-    $('study-show').hidden = study.revealed;
-    $('study-grades').hidden = !study.revealed;
-    if (study.revealed) {
+    Render.setText($('study-back-text'), study.is('revealed') ? card.back : '');
+    if (study.is('revealed')) {
       var pv = Flashcards.previews(card.fsrs, now, fcSettings());
       $('study-grades').querySelectorAll('[data-rating]').forEach(function (b) {
         b.querySelector('small').textContent = fmtInterval(pv[b.dataset.rating]);
@@ -1006,19 +1105,19 @@
   }
 
   function revealAnswer() {
-    if (!study || study.revealed || !study.ids.length) return;
-    study.revealed = true;
-    renderStudy(study.deckId);
+    if (!study || !study.is('front')) return;
+    study.send('REVEAL');
+    renderStudy(study.data.deckId);
   }
 
   var CARD_STATES = ['new', 'learning', 'review', 'relearning']; // FSRS state numbers 0-3
 
   // Records a rating with FSRS, saves the deck, and moves to the next card.
   function gradeCard(ratingName) {
-    if (!study || !study.revealed) return;
-    var deck = Store.getDeck(study.deckId);
-    var card = deck && study.ids.length ? findCard(deck, study.ids[0]) : null;
-    if (!card) { renderStudy(study.deckId); return; }
+    if (!study || !study.is('revealed')) return;
+    var deck = Store.getDeck(study.data.deckId);
+    var card = deck && study.data.ids.length ? findCard(deck, study.data.ids[0]) : null;
+    if (!card) { renderStudy(study.data.deckId); return; }
 
     var stateBefore = CARD_STATES[card.fsrs.state] || 'unknown';
     var now = new Date();
@@ -1028,17 +1127,15 @@
       setStatus($('study-status'), 'Could not save this rating: browser storage is full or blocked.', true);
       return;
     }
-    study.ids.shift();
-    study.done++;
-    study.revealed = false;
+    study.send('GRADE');
     Analytics.track('card_review', {
       rating: String(ratingName).toLowerCase(),
       card_state: stateBefore,
       interval_days: Math.round((new Date(card.fsrs.due) - now) / 864e5 * 10) / 10
     });
-    if (!study.ids.length) Analytics.track('study_complete', { cards_reviewed: study.done });
+    if (study.is('done')) Analytics.track('study_complete', { cards_reviewed: study.data.done });
     setStatus($('study-status'), '', false);
-    renderStudy(study.deckId);
+    renderStudy(study.data.deckId);
   }
 
   // Space shows the answer; 1 to 4 rate it (Again, Hard, Good, Easy). Not while typing.
@@ -1046,10 +1143,10 @@
     if (!study || $('view-study').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key === ' ' && !study.revealed) {
+    if (e.key === ' ' && study.is('front')) {
       e.preventDefault();
       revealAnswer();
-    } else if (study.revealed && /^[1-4]$/.test(e.key)) {
+    } else if (study.is('revealed') && /^[1-4]$/.test(e.key)) {
       gradeCard(Flashcards.RATINGS[Number(e.key) - 1]);
     }
   }
@@ -1291,6 +1388,7 @@
   }
 
   function renderHome() {
+    renderFlashStatus();
     var list = $('history-list');
     list.replaceChildren();
     // Filtered by name first, so only matching rows pay for their skill map below.
@@ -1397,7 +1495,7 @@
       return;
     }
     var t = turn(id);
-    var busy = t.status === 'sending';
+    var busy = t.is('sending');
     // Follow the reply while it is in progress and you have not scrolled up above your message.
     var stick = forceBottom || nearBottom() || (busy && window.scrollY >= lastUserTop() - coveredHeight() - 40);
     var input = $('session-input');
@@ -1414,23 +1512,27 @@
       log.appendChild(messageNode(m.role, m.content, m.image, onDelete));
     });
     if (busy) {
-      log.appendChild(messageNode('user', t.sending, t.sendingImage));
+      log.appendChild(messageNode('user', t.data.sending, t.data.sendingImage));
       // The reply shows as it streams in; the dots show until the first piece arrives.
-      log.appendChild(t.partial ? messageNode('assistant', t.partial) : thinkingNode());
+      log.appendChild(t.data.partial ? messageNode('assistant', t.data.partial) : thinkingNode());
     }
 
     var banner = $('session-error');
-    banner.hidden = t.status !== 'error';
-    banner.textContent = t.error;
+    banner.hidden = !t.is('error');
+    banner.textContent = t.data.error;
+    $('view-session').dataset.turn = t.state; // for CSS and for anyone reading the page state
 
-    if (t.retry && !input.value) {
-      input.value = t.retry;
-      autosize(input);
+    if (t.data.retry) {
+      if (!input.value) {
+        input.value = t.data.retry;
+        autosize(input);
+      }
+      t.send('TAKE_RETRY');
     }
-    t.retry = '';
 
     renderMapPanel(sess, busy);
     showFlashcardsBusy();
+    renderFlashStatus();
     $('session-send').disabled = busy;
     // The thumbs wait while a reply is coming in, and appear once the tutor has said something.
     $('session-suggest').hidden = !sess.messages.length && !busy;
@@ -1460,18 +1562,17 @@
   function deleteExchange(id, at, index) {
     var sess = Store.getSession(id);
     var m = sess && sess.messages[index];
-    if (!m || m.role !== 'user' || m.at !== at || turn(id).status === 'sending') return;
+    if (!m || m.role !== 'user' || m.at !== at || turn(id).is('sending')) return;
     var count = sess.messages[index + 1] && sess.messages[index + 1].role === 'assistant' ? 2 : 1;
     var removed = sess.messages.splice(index, count);
     if (!Store.putSession(sess)) {
-      turn(id).status = 'error';
-      turn(id).error = 'Could not delete: browser storage is full or blocked.';
+      turn(id).send('STORAGE_ERROR', { message: 'Could not delete: browser storage is full or blocked.' });
     } else {
       Analytics.track('message_delete');
       offerUndo('Message deleted', function () {
         // Put the pair back where it was (or at the end, if the chat has since got shorter).
         var s = Store.getSession(id);
-        if (!s || turn(id).status === 'sending') return false;
+        if (!s || turn(id).is('sending')) return false;
         var at = Math.min(index, s.messages.length);
         Array.prototype.splice.apply(s.messages, [at, 0].concat(removed));
         return Store.putSession(s);
@@ -1494,7 +1595,7 @@
 
   function voteOnLastReply(id, vote) {
     var sess = Store.getSession(id);
-    if (!sess || turn(id).status === 'sending') return;
+    if (!sess || turn(id).is('sending')) return;
     var i = lastReplyIndex(sess);
     if (i < 0) return;
     var m = sess.messages[i];
@@ -1576,12 +1677,9 @@
     opts = opts || {};
     var clean = String(text || '').trim();
     var t = turn(id);
-    if ((!clean && !opts.image) || t.status === 'sending' || !Store.getSession(id)) return;
+    if ((!clean && !opts.image) || t.is('sending') || !Store.getSession(id)) return;
 
-    t.status = 'sending';
-    t.sending = clean;
-    t.sendingImage = opts.image || '';
-    t.error = '';
+    t.send('SEND', { text: clean, image: opts.image || '' });
     renderIfCurrent(id, true); // the user just sent: always show their message
 
     var sess = Store.getSession(id);
@@ -1598,7 +1696,7 @@
         .concat({ role: 'user', content: clean, image: opts.image });
 
       var reply = await LLM.callLLM(history, system, Store.getSettings(), function (text) {
-        t.partial = text;
+        t.send('PARTIAL', text);
         renderIfCurrent(id);
       });
       var at = nowISO();
@@ -1608,7 +1706,7 @@
       if (!Store.putSession(sess)) {
         throw new Error('The reply arrived, but browser storage is full or blocked, so this session was not saved.');
       }
-      t.status = 'idle';
+      t.send('REPLY');
       Analytics.track('tutor_reply', { message_number: messageNumber, latency_ms: Date.now() - sentAt, llm_mode: LLM.lastMode() });
       // Learning progress: the tutor's skill map changed (its first appearance ends the diagnostic).
       var mapAfter = Render.latestMap(sess.messages);
@@ -1619,13 +1717,9 @@
       }
     } catch (err) {
       Analytics.track('llm_error', { feature: 'chat', error_type: Analytics.errorType(err) });
-      t.status = 'error';
-      t.error = (err && err.message) || 'Something went wrong.';
-      if (!opts.image) t.retry = clean; // give the text back to retry (a drawing is not kept)
+      // The text goes back to retry (a drawing is not kept).
+      t.send('FAIL', { message: (err && err.message) || 'Something went wrong.', retry: opts.image ? '' : clean });
     } finally {
-      t.sending = '';
-      t.sendingImage = '';
-      t.partial = '';
       renderIfCurrent(id);
     }
   }
@@ -2129,7 +2223,7 @@
       var id = sessionIdFromHash();
       var input = $('session-input');
       var text = input.value;
-      if (!id || (!text.trim() && !pendingImage) || turn(id).status === 'sending') return;
+      if (!id || (!text.trim() && !pendingImage) || turn(id).is('sending')) return;
       input.value = '';
       autosize(input);
       sendTurn(id, text, { image: takePendingImage() });

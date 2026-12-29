@@ -839,6 +839,13 @@ main.wrap { max-width: 960px; }
 .fc-text { font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fc-rule { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 .study-controls { margin-top: 16px; }
+
+/* Study: which parts show follows the state set by renderStudy in js/app.js (front, revealed, done). */
+#view-study[data-state="front"] #study-answer,
+#view-study[data-state="front"] #study-grades,
+#view-study[data-state="revealed"] #study-show,
+#view-study[data-state="done"] #study-card-wrap,
+#view-study:not([data-state="done"]) #study-done { display: none; }
 .btn.wide { display: block; width: 100%; padding-block: 12px; }
 .grades {
   display: grid;
