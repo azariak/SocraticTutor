@@ -1085,7 +1085,7 @@ main.wrap { max-width: 960px; }
 
 /* Progress ring: the launcher's count is a ring that fills with the percentage done (--driver-checklist-progress). */
 .driver-checklist.checklist-ring .driver-checklist-launcher { gap: 10px; padding: 9px 12px 9px 14px; border-radius: var(--radius); background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); font-size: 14px; }
-.driver-checklist.checklist-ring .driver-checklist-launcher-count { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; padding: 0; color: var(--fg); font-size: 9px; font-weight: 600; background: radial-gradient(closest-side, var(--surface) 76%, transparent 78% 100%), conic-gradient(var(--accent) var(--driver-checklist-progress), var(--line) 0); }
+.driver-checklist.checklist-ring .driver-checklist-launcher-count { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; padding: 0; color: var(--fg); font-size: 8px; font-weight: 500; letter-spacing: -0.02em; background: radial-gradient(closest-side, var(--surface) 84%, transparent 86% 100%), conic-gradient(var(--accent) var(--driver-checklist-progress), var(--line) 0); }
 .driver-checklist.checklist-ring .driver-checklist-progress-bar { height: 8px; border-radius: 4px; background: var(--line); }
 .driver-checklist.checklist-ring .driver-checklist-progress-text { order: -1; font-weight: 600; color: var(--accent); }
 
