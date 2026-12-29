@@ -9,6 +9,13 @@
   --accent-fg: #ffffff;
   --accent-soft: #e9edfc;
   --code-bg: #f1f1f4;
+  --tok-com: #6b7280;
+  --tok-str: #0b7a4b;
+  --tok-num: #b45309;
+  --tok-kw: #7c3aed;
+  --tok-lit: #be185d;
+  --tok-tag: #0e7490;
+  --tok-attr: #a16207;
   --danger: #b42318;
   --danger-soft: #fdecea;
   --focus: #3b5bdb;
@@ -32,6 +39,13 @@
     --danger: #ff8a80;
     --danger-soft: #3a1d1b;
     --focus: #8ea4ff;
+    --tok-com: #8a8f99;
+    --tok-str: #86d9a6;
+    --tok-num: #f6b26b;
+    --tok-kw: #b9a2ff;
+    --tok-lit: #ff9bcb;
+    --tok-tag: #7dd3fc;
+    --tok-attr: #fcd34d;
     color-scheme: dark;
   }
 }
@@ -50,6 +64,13 @@
   --danger: #ff8a80;
   --danger-soft: #3a1d1b;
   --focus: #8ea4ff;
+  --tok-com: #8a8f99;
+  --tok-str: #86d9a6;
+  --tok-num: #f6b26b;
+  --tok-kw: #b9a2ff;
+  --tok-lit: #ff9bcb;
+  --tok-tag: #7dd3fc;
+  --tok-attr: #fcd34d;
   color-scheme: dark;
 }
 
@@ -331,6 +352,13 @@ main { flex: 1; width: 100%; padding-bottom: 32px; }
   font: 13px/1.45 var(--mono);
 }
 .md pre code { background: none; padding: 0; font-size: inherit; }
+.md .tok-com { color: var(--tok-com); font-style: italic; }
+.md .tok-str { color: var(--tok-str); }
+.md .tok-num { color: var(--tok-num); }
+.md .tok-kw { color: var(--tok-kw); font-weight: 600; }
+.md .tok-lit { color: var(--tok-lit); }
+.md .tok-tag { color: var(--tok-tag); }
+.md .tok-attr { color: var(--tok-attr); }
 
 /* Math (KaTeX). Display formulas get their own line and scroll sideways on phones. */
 .math-display { display: block; margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; }

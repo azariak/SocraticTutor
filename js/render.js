@@ -45,6 +45,106 @@
     }
   }
 
+  // ---------- Code colouring ----------
+  // A small tokenizer for the languages the tutor usually writes. Each token becomes a <span>
+  // with a tok-* class (coloured in styles.css); the text itself still goes in through textContent.
+  // Fences with no language, or one not listed here, stay plain.
+  var LANG_ALIAS = {
+    js: 'js', javascript: 'js', jsx: 'js', mjs: 'js', ts: 'js', typescript: 'js', tsx: 'js',
+    py: 'py', python: 'py',
+    sh: 'sh', bash: 'sh', shell: 'sh', zsh: 'sh',
+    json: 'json',
+    html: 'html', htm: 'html', xml: 'html', svg: 'html',
+    css: 'css'
+  };
+  var LANG_DEFS = {
+    js: {
+      block: true, line: '//', tpl: true,
+      kw: 'async await break case catch class const continue debugger default delete do else export ' +
+          'extends finally for from function if import in instanceof interface let new of return static ' +
+          'super switch this throw try type typeof var void while with yield enum implements readonly as',
+      lit: 'true false null undefined NaN Infinity'
+    },
+    py: {
+      line: '#',
+      kw: 'and as assert async await break class continue def del elif else except finally for from ' +
+          'global if import in is lambda nonlocal not or pass raise return try while with yield',
+      lit: 'True False None self'
+    },
+    sh: {
+      line: '#',
+      kw: 'if then else elif fi case esac for while until do done in function select return exit ' +
+          'local export readonly declare cd echo',
+      lit: ''
+    },
+    json: { lit: 'true false null' },
+    // Markup: comments, tags and attribute names. Text content gets no digit or quote colouring.
+    html: {
+      sq: false, num: false,
+      extra: [
+        [/<!--[\s\S]*?(?:-->|$)/, 'tok-com'],
+        [/<\/?[a-zA-Z][\w:-]*/, 'tok-tag'],
+        [/[a-zA-Z_:][-\w:.]*(?=\s*=)/, 'tok-attr']
+      ]
+    },
+    // Selectors are left plain; properties, values, units, colours and at-rules are coloured.
+    css: {
+      block: true, num: false,
+      extra: [
+        [/@[a-zA-Z-]+/, 'tok-kw'],
+        [/(?<=[{;\n]\s*)[a-zA-Z-]+(?=\s*:)/, 'tok-attr'],
+        [/#[0-9a-fA-F]{3,8}\b/, 'tok-num'],
+        [/\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw|ms|deg|fr|%|s)?/, 'tok-num']
+      ],
+      lit: 'none auto inherit initial unset transparent'
+    }
+  };
+  var TOKEN_RE_CACHE = {};
+
+  function tokenRe(key, def) {
+    if (TOKEN_RE_CACHE[key]) return TOKEN_RE_CACHE[key];
+    var rules = [];
+    if (def.block) rules.push([/\/\*[\s\S]*?(?:\*\/|$)/, 'tok-com']);
+    if (def.line) rules.push([new RegExp(def.line + '[^\\n]*'), 'tok-com']);
+    (def.extra || []).forEach(function (r) { rules.push(r); });
+    rules.push([/"(?:\\[\s\S]|[^"\\\n])*"?/, 'tok-str']);
+    if (def.sq !== false) rules.push([/'(?:\\[\s\S]|[^'\\\n])*'?/, 'tok-str']);
+    if (def.tpl) rules.push([/`(?:\\[\s\S]|[^`\\])*`?/, 'tok-str']);
+    if (def.num !== false) rules.push([/\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?\b/, 'tok-num']);
+    if (def.kw) rules.push([new RegExp('\\b(?:' + def.kw.split(' ').join('|') + ')\\b'), 'tok-kw']);
+    if (def.lit) rules.push([new RegExp('\\b(?:' + def.lit.split(' ').join('|') + ')\\b'), 'tok-lit']);
+    // None of the rule sources has a capturing group, so group k+1 is rule k.
+    var re = new RegExp(rules.map(function (r) { return '(' + r[0].source + ')'; }).join('|'), 'g');
+    TOKEN_RE_CACHE[key] = { re: re, rules: rules };
+    return TOKEN_RE_CACHE[key];
+  }
+
+  function fillCode(el, code, fenceLang) {
+    var alias = LANG_ALIAS[fenceLang];
+    var def = alias && LANG_DEFS[alias];
+    if (!def) {
+      el.textContent = code;
+      return;
+    }
+    var tr = tokenRe(alias, def);
+    var re = tr.re;
+    var last = 0;
+    var m;
+    re.lastIndex = 0;
+    while ((m = re.exec(code)) !== null) {
+      if (m[0] === '') { re.lastIndex++; continue; }
+      if (m.index > last) el.appendChild(document.createTextNode(code.slice(last, m.index)));
+      var k = 1;
+      while (k < m.length && m[k] === undefined) k++;
+      var span = document.createElement('span');
+      span.className = tr.rules[k - 1][1];
+      span.textContent = m[0];
+      el.appendChild(span);
+      last = m.index + m[0].length;
+    }
+    if (last < code.length) el.appendChild(document.createTextNode(code.slice(last)));
+  }
+
   // Renders the subset of Markdown the tutor uses: paragraphs, **bold**,
   // `inline code`, fenced code blocks, bullet/numbered lists, and headings.
   function renderMarkdown(src) {
@@ -57,6 +157,7 @@
       var line = lines[i];
 
       if (FENCE_RE.test(line)) {
+        var fenceLang = line.replace(/^\s*```/, '').trim().split(/\s+/)[0].toLowerCase();
         var code = [];
         i++;
         while (i < lines.length && !FENCE_RE.test(lines[i])) {
@@ -66,7 +167,7 @@
         i++; // skip the closing fence (or step past the end)
         var pre = document.createElement('pre');
         var codeEl = document.createElement('code');
-        codeEl.textContent = code.join('\n');
+        fillCode(codeEl, code.join('\n'), fenceLang);
         pre.appendChild(codeEl);
         root.appendChild(pre);
         continue;
