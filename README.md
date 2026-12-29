@@ -3,7 +3,6 @@
 TODO:
 - Test spaced repetition, make flashcard settings for indiviudal decks too, communicate this clearly
 - Login (subscription, free tier, database, betterauth?)
-- Live deployment + free tier
 - Add modalities (voice mode, voice input/output)
 - Rewrite all AI generated text
 - HTML in flashcards?
@@ -11,8 +10,6 @@ TODO:
 - Test import formatting instructions
 - Lessons + Lesson store
 - Configure LLM in API settings
-- memory palace in decks
-- When you have a linked chat and flashcards, instead of creating create flashcards it shod say go to flashcards
 - better default promts that are custome for modify with ai
 - when nothing is do in decks, option to review anyway
 - Better error handling
