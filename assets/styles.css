@@ -1101,3 +1101,6 @@ main.wrap { max-width: 960px; }
 .driver-checklist .driver-checklist-items .driver-checklist-item:has(.driver-checklist-item-trigger:hover) .driver-checklist-item-title { color: var(--fg); }
 .driver-checklist .driver-checklist-items .driver-checklist-item:has(.driver-checklist-item-trigger:hover) .driver-checklist-item-description { color: var(--muted); }
 
+/* The checklist sits behind the Settings and About drawers (z-index 10), not above them. */
+.driver-checklist.checklist-ring { z-index: 8; }
+
