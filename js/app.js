@@ -416,33 +416,36 @@
     more.textContent = showAllDecks ? 'Show fewer' : 'Show all ' + all.length;
     var decks = showAllDecks || searchQuery ? all : all.slice(0, DECK_PREVIEW);
 
-    decks.forEach(function (d) {
-      var li = document.createElement('li');
-      var a = document.createElement('a');
-      a.className = 'history-item';
-      a.href = '#/d/' + d.id;
-
-      var name = document.createElement('div');
-      name.className = 'h-topic';
-      name.textContent = d.name;
-      name.title = d.name; // the full name on hover; the row shows one line
-
-      var meta = document.createElement('div');
-      meta.className = 'h-meta';
-      meta.textContent = plural(d.cards.length, 'card') + ' · ' + dueCount(d, now) + ' due';
-
-      a.appendChild(name);
-      a.appendChild(meta);
-      li.appendChild(a);
-      li.appendChild(reminderButton(d));
-      li.appendChild(pinButton(d, Store.putDeck));
-      li.appendChild(trashButton('Delete deck', DELETE_DECK_QUESTION, function () {
-        removeDeck(d.id, $('home-flash-status'));
-        renderHome();
-      }));
-      list.appendChild(li);
-    });
+    decks.forEach(function (d) { list.appendChild(deckRow(d, now)); });
     fitHomeLists();
+  }
+
+  // One row of the Flashcards list (on Home or its own page).
+  function deckRow(d, now) {
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.className = 'history-item';
+    a.href = '#/d/' + d.id;
+
+    var name = document.createElement('div');
+    name.className = 'h-topic';
+    name.textContent = d.name;
+    name.title = d.name; // the full name on hover; the row shows one line
+
+    var meta = document.createElement('div');
+    meta.className = 'h-meta';
+    meta.textContent = plural(d.cards.length, 'card') + ' · ' + dueCount(d, now) + ' due';
+
+    a.appendChild(name);
+    a.appendChild(meta);
+    li.appendChild(a);
+    li.appendChild(reminderButton(d));
+    li.appendChild(pinButton(d, Store.putDeck));
+    li.appendChild(trashButton('Delete deck', DELETE_DECK_QUESTION, function () {
+      removeDeck(d.id, $('home-flash-status'));
+      renderLists();
+    }));
+    return li;
   }
 
   // On wide screens (lists side by side), a list longer than the screen ("Show all") scrolls inside its
@@ -1281,7 +1284,7 @@
     showPinState(btn, item);
     btn.addEventListener('click', function () {
       togglePin(item, save, $('home-flash-status'));
-      renderHome();
+      renderLists();
     });
     return btn;
   }
@@ -1340,7 +1343,7 @@
     } else {
       setStatus($('home-flash-status'), 'Could not delete: browser storage is blocked.', true);
     }
-    renderHome();
+    renderLists();
   }
 
   // ---------- Undo ----------
@@ -1423,39 +1426,83 @@
     more.textContent = showAllHistory ? 'Show fewer' : 'Show all ' + sessions.length;
     if (!showAllHistory && !searchQuery) sessions = sessions.slice(0, HISTORY_PREVIEW);
 
-    sessions.forEach(function (s) {
-      var li = document.createElement('li');
-      var a = document.createElement('a');
-      a.className = 'history-item';
-      a.href = '#/s/' + s.id;
-
-      var topic = document.createElement('div');
-      topic.className = 'h-topic';
-      topic.textContent = s.topic;
-      topic.title = s.topic; // the full name on hover; the row shows one line
-
-      var map = Render.latestMap(s.messages);
-      var progress = !s.messages.length ? 'not started'
-        : !map ? 'not mapped yet'
-        : map.percent !== null ? 'progress ' + map.percent + '%' : 'map shown';
-
-      var meta = document.createElement('div');
-      meta.className = 'h-meta';
-      meta.textContent = 'Last studied ' + fmtDate(s.updatedAt);
-
-      a.appendChild(topic);
-      a.appendChild(meta);
-      li.appendChild(a);
-      li.appendChild(pinButton(s, Store.putSession));
-      li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : '', map));
-      li.appendChild(flashcardButton(s.id));
-      li.appendChild(trashButton('Delete topic', 'Delete this topic? Its flashcard decks are kept.', function () {
-        deleteTopic(s.id);
-      }));
-      list.appendChild(li);
-    });
+    sessions.forEach(function (s) { list.appendChild(sessionRow(s)); });
     $('history-none').hidden = !searchQuery || sessions.length > 0;
     renderDecks();
+  }
+
+  // One row of the Past topics list (on Home or its own page).
+  function sessionRow(s) {
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.className = 'history-item';
+    a.href = '#/s/' + s.id;
+
+    var topic = document.createElement('div');
+    topic.className = 'h-topic';
+    topic.textContent = s.topic;
+    topic.title = s.topic; // the full name on hover; the row shows one line
+
+    var map = Render.latestMap(s.messages);
+    var progress = !s.messages.length ? 'not started'
+      : !map ? 'not mapped yet'
+      : map.percent !== null ? 'progress ' + map.percent + '%' : 'map shown';
+
+    var meta = document.createElement('div');
+    meta.className = 'h-meta';
+    meta.textContent = 'Last studied ' + fmtDate(s.updatedAt);
+
+    a.appendChild(topic);
+    a.appendChild(meta);
+    li.appendChild(a);
+    li.appendChild(pinButton(s, Store.putSession));
+    li.appendChild(mapButton(s.id, progress, map && map.percent !== null ? map.percent + '%' : '', map));
+    li.appendChild(flashcardButton(s.id));
+    li.appendChild(trashButton('Delete topic', 'Delete this topic? Its flashcard decks are kept.', function () {
+      deleteTopic(s.id);
+    }));
+    return li;
+  }
+
+  // ---------- Own pages: #/history and #/flashcards ----------
+  // Each shows its full list with its own search. listPage is the page shown, or null for Home.
+  var listPage = null;
+
+  // Redraws whichever list is on screen.
+  function renderLists() {
+    if (listPage === 'history') renderHistoryPage();
+    else if (listPage === 'flashcards') renderFlashcardsPage();
+    else renderHome();
+  }
+
+  function renderHistoryPage() {
+    var all = Store.getSessions();
+    var list = $('history-page-list');
+    list.replaceChildren();
+    pinnedFirst(all).filter(function (s) { return matchesSearch(s.topic); }).forEach(function (s) {
+      list.appendChild(sessionRow(s));
+    });
+    $('history-page-empty').hidden = all.length > 0;
+    $('history-page-none').hidden = !searchQuery || list.children.length > 0;
+  }
+
+  function renderFlashcardsPage() {
+    var all = Store.getDecks();
+    var list = $('flashcards-page-list');
+    list.replaceChildren();
+    var now = new Date();
+    pinnedFirst(all).filter(function (d) { return matchesSearch(d.name); }).forEach(function (d) {
+      list.appendChild(deckRow(d, now));
+    });
+    $('flashcards-page-empty').hidden = all.length > 0;
+    $('flashcards-page-none').hidden = !searchQuery || list.children.length > 0;
+  }
+
+  // Typing on either page's search box filters that page's list.
+  function onPageSearchInput(e) {
+    searchQuery = e.target.value.trim().toLowerCase();
+    cancelAnimationFrame(searchFrame);
+    searchFrame = requestAnimationFrame(renderLists);
   }
 
   // ---------- Home search ----------
@@ -1648,11 +1695,22 @@
     }
     if (!deck || !deck.study) study = null; // leaving study: the next visit starts a fresh queue
 
+    var page = location.hash === '#/history' ? 'history' : location.hash === '#/flashcards' ? 'flashcards' : null;
+    if (page !== listPage) {
+      // Entering or leaving a list page: each search starts empty, so no filter carries over.
+      listPage = page;
+      searchQuery = '';
+      ['search-input', 'history-page-search', 'flashcards-page-search'].forEach(function (k) { $(k).value = ''; });
+    }
+    $('main').classList.toggle('wide', !!page);
+
     var show = {
-      'view-home': !id && !deck,
+      'view-home': !id && !deck && !page,
       'view-session': !!id,
       'view-deck': !!deck && !deck.study,
-      'view-study': !!deck && deck.study
+      'view-study': !!deck && deck.study,
+      'view-history': page === 'history',
+      'view-flashcards': page === 'flashcards'
     };
     Object.keys(show).forEach(function (v) { $(v).hidden = !show[v]; });
     $('session-head').hidden = !id;
@@ -1661,12 +1719,13 @@
     var newPage = location.hash !== lastViewHash;
     if (newPage) {
       lastViewHash = location.hash;
-      Analytics.track('virtual_page_view', { page_type: id ? 'chat' : deck ? (deck.study ? 'study' : 'deck') : 'home' });
+      Analytics.track('virtual_page_view', { page_type: id ? 'chat' : deck ? (deck.study ? 'study' : 'deck') : page || 'home' });
     }
 
     if (id) renderSession(id, true); // opening a session: start at the latest message
     else if (deck && deck.study) renderStudy(deck.id);
     else if (deck) renderDeck(deck.id);
+    else if (page) renderLists();
     else renderHome();
     // Opening a deck (for example right after its cards were made from a long chat) starts at the top.
     if (deck && newPage) window.scrollTo(0, 0);
@@ -1677,6 +1736,8 @@
       // A deck with no cards yet is new: name it first.
       var d = getDeck(deck.id);
       if (d && !d.cards.length) { $('deck-name').focus(); $('deck-name').select(); }
+    } else if (page) {
+      $(page + '-page-search').focus({ preventScroll: true });
     } else if (!deck) {
       $(id ? 'session-input' : $('home-search').hidden ? 'home-input' : 'search-input').focus({ preventScroll: true });
     }
@@ -2361,6 +2422,9 @@
     });
 
     $('new-deck').addEventListener('click', newDeck);
+    $('new-deck-page').addEventListener('click', newDeck);
+    $('history-page-search').addEventListener('input', onPageSearchInput);
+    $('flashcards-page-search').addEventListener('input', onPageSearchInput);
     $('deck-name').addEventListener('change', function (e) {
       var id = currentDeckId();
       if (id) renameDeck(id, e.target.value);

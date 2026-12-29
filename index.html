@@ -194,7 +194,7 @@
 
         <section class="history" aria-labelledby="history-heading">
           <div class="history-head">
-            <h2 id="history-heading">Past topics</h2>
+            <h2 id="history-heading"><a href="#/history">Past topics</a></h2>
             <button type="button" class="icon-btn search-btn" id="search-open-phone" aria-controls="home-search" aria-expanded="false" aria-label="Search topics and decks" title="Search topics and decks">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"/>
@@ -210,7 +210,7 @@
 
         <section class="history" aria-labelledby="decks-heading">
           <div class="history-head">
-            <h2 id="decks-heading">Flashcards</h2>
+            <h2 id="decks-heading"><a href="#/flashcards">Flashcards</a></h2>
             <button type="button" class="btn quiet" id="new-deck">New deck</button>
             <button type="button" class="icon-btn search-btn" id="search-open" aria-controls="home-search" aria-expanded="false" aria-label="Search topics and decks" title="Search topics and decks">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -225,6 +225,37 @@
           <p class="muted" id="decks-none" hidden>No matches.</p>
         </section>
       </div>
+    </section>
+
+    <!-- Past topics, on its own page (#/history): the full list with its own search -->
+    <section id="view-history" class="view list-page" aria-labelledby="history-page-heading" hidden>
+      <div class="list-page-head">
+        <h1 id="history-page-heading">Past topics</h1>
+        <a class="back-link" href="#/">Home</a>
+      </div>
+      <div class="list-search composer">
+        <label for="history-page-search" class="sr-only">Search topics</label>
+        <input id="history-page-search" type="search" placeholder="Search topics" autocomplete="off" spellcheck="false">
+      </div>
+      <ol class="history-list list-page-list" id="history-page-list"></ol>
+      <p class="muted" id="history-page-empty" hidden>No topics yet.</p>
+      <p class="muted" id="history-page-none" hidden>No matches.</p>
+    </section>
+
+    <!-- Flashcards, on its own page (#/flashcards): the full list with its own search -->
+    <section id="view-flashcards" class="view list-page" aria-labelledby="flashcards-page-heading" hidden>
+      <div class="list-page-head">
+        <h1 id="flashcards-page-heading">Flashcards</h1>
+        <a class="back-link" href="#/">Home</a>
+        <button type="button" class="btn quiet" id="new-deck-page">New deck</button>
+      </div>
+      <div class="list-search composer">
+        <label for="flashcards-page-search" class="sr-only">Search decks</label>
+        <input id="flashcards-page-search" type="search" placeholder="Search decks" autocomplete="off" spellcheck="false">
+      </div>
+      <ol class="history-list list-page-list" id="flashcards-page-list"></ol>
+      <p class="muted" id="flashcards-page-empty" hidden>No decks yet.</p>
+      <p class="muted" id="flashcards-page-none" hidden>No matches.</p>
     </section>
 
     <!-- Session: the same chat view, opened from home or history -->
