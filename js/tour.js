@@ -100,7 +100,7 @@
     list.push(
       on('#/', { element: '#settings-open', popover: {
         title: 'Settings',
-        description: 'Your model and key, the default flashcard settings for new decks, and spreadsheet import and export.',
+        description: 'Change flashcard settings, try your own API key, and import and export your data.',
         side: 'bottom', align: 'end'
       } })
     );
