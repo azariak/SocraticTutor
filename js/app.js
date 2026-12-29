@@ -1575,6 +1575,17 @@
     return document.querySelector('.topbar').offsetHeight + (head ? head.offsetHeight : 0) + 12;
   }
 
+  // Whether the view should follow the newest text: when asked to, when the reader is near the
+  // bottom, or while a reply streams and the reader has not scrolled above their message.
+  function shouldFollow(forceBottom, busy) {
+    return !!(forceBottom || nearBottom() || (busy && window.scrollY >= lastUserTop() - coveredHeight() - 40));
+  }
+
+  function glideToReply(instant) {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce || instant ? 'auto' : 'smooth' });
+  }
+
 
   function renderSession(id, forceBottom) {
     var sess = Store.getSession(id);
@@ -1585,7 +1596,7 @@
     var t = turn(id);
     var busy = t.is('sending');
     // Follow the reply while it is in progress and you have not scrolled up above your message.
-    var stick = forceBottom || nearBottom() || (busy && window.scrollY >= lastUserTop() - coveredHeight() - 40);
+    var stick = shouldFollow(forceBottom, busy);
     var input = $('session-input');
 
     $('session-title').textContent = sess.topic;
@@ -1602,7 +1613,13 @@
     if (busy) {
       log.appendChild(messageNode('user', t.data.sending, t.data.sendingImage));
       // The reply shows as it streams in; the dots show until the first piece arrives.
-      log.appendChild(t.data.partial ? messageNode('assistant', t.data.partial) : thinkingNode());
+      if (t.data.partial) {
+        var streamed = messageNode('assistant', t.data.partial);
+        streamed.classList.add('streaming'); // paintStream() updates this bubble in place
+        log.appendChild(streamed);
+      } else {
+        log.appendChild(thinkingNode());
+      }
     }
 
     var banner = $('session-error');
@@ -1638,10 +1655,7 @@
     });
 
     // Follow the reply only while the reader is already near the bottom, and glide rather than jump.
-    if (stick) {
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-    }
+    if (stick) glideToReply(false);
   }
 
   // Removes one of your messages and the tutor's reply right after it. The tutor no longer sees
@@ -1696,6 +1710,42 @@
 
   function renderIfCurrent(id, forceBottom) {
     if (sessionIdFromHash() === id) renderSession(id, forceBottom);
+  }
+
+  // While a reply streams, only its text changes: one repaint per animation frame, with the
+  // Markdown swapped inside the existing bubble. The rest of the chat is not rebuilt.
+  var streamId = null;
+  var streamFrame = 0;
+
+  function queueStreamPaint(id) {
+    streamId = id;
+    if (!streamFrame) streamFrame = requestAnimationFrame(paintStream);
+  }
+
+  function paintStream() {
+    streamFrame = 0;
+    var id = streamId;
+    if (!id || sessionIdFromHash() !== id) return;
+    var t = turn(id);
+    if (!t.is('sending')) return; // the final reply is drawn by renderSession
+    var bubble = $('session-log').querySelector('.msg.assistant.streaming');
+    var old = bubble && bubble.querySelector('.md');
+    if (!old) {
+      renderIfCurrent(id);
+      return;
+    }
+    var stick = shouldFollow(false, true);
+    var next;
+    try {
+      next = Render.renderMarkdown(t.data.partial);
+    } catch (err) {
+      // A half-written reply should never stop the stream: show it as plain text instead.
+      next = document.createElement('div');
+      next.className = 'md';
+      next.textContent = t.data.partial;
+    }
+    old.replaceWith(next);
+    if (stick) glideToReply(true);
   }
 
   var lastViewHash = null; // the page last reported to analytics
@@ -1805,7 +1855,7 @@
 
       var reply = await LLM.callLLM(history, withCustomPrompt(system), Store.getSettings(), function (text) {
         t.send('PARTIAL', text);
-        renderIfCurrent(id);
+        queueStreamPaint(id);
       });
       var at = nowISO();
       sess = Store.getSession(id) || sess;
