@@ -100,7 +100,7 @@
     list.push(
       on('#/', { element: '#settings-open', popover: {
         title: 'Settings',
-        description: 'Change flashcard settings, try your own API key, and import and export your data.',
+        description: 'Change flashcard settings, try your own API key, and import or export your data.',
         side: 'bottom', align: 'end'
       } })
     );
