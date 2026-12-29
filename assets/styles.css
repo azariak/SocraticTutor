@@ -662,6 +662,8 @@ main.wide { max-width: 880px; }
 .list-page-list .history-item { padding-block: 12px; }
 .list-page-list .h-topic { font-size: 16px; }
 .list-page-list .h-meta { font-size: 13px; }
+/* On these pages the row icons are always full strength, not faint until hover. */
+.list-page-list .row-action { opacity: 1; }
 .muted { color: var(--muted); font-size: 14px; }
 
 /* Wide enough for the two home lists; the chat column stays 680px, centred. */
