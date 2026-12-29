@@ -1193,8 +1193,8 @@
     a.setAttribute('aria-label', 'Skill map, ' + progress);
     a.querySelector('.map-num').textContent = percent || '–';
     var show = function () { showMapPop(a, sessionId, progress, map); };
-    a.addEventListener('mouseenter', function () { if (hoverMQ.matches) show(); });
-    a.addEventListener('mouseleave', function () { if (hoverMQ.matches) hideMapPop(); });
+    a.addEventListener('mouseenter', function () { if (hoverMQ.matches) { cancelMapHide(); show(); } });
+    a.addEventListener('mouseleave', function () { if (hoverMQ.matches) scheduleMapHide(); });
     a.addEventListener('focus', function () { if (hoverMQ.matches) show(); });
     a.addEventListener('blur', function () { if (hoverMQ.matches) hideMapPop(); });
     a.addEventListener('click', function (e) {
@@ -1216,6 +1216,8 @@
     mapPop.className = 'map-panel map-pop';
     mapPop.setAttribute('role', 'tooltip');
     mapPop.hidden = true;
+    mapPop.addEventListener('mouseenter', function () { if (hoverMQ.matches) cancelMapHide(); });
+    mapPop.addEventListener('mouseleave', function () { if (hoverMQ.matches) scheduleMapHide(); });
     var head = document.createElement('div');
     head.className = 'map-panel-head';
     var title = document.createElement('span');
@@ -1272,7 +1274,18 @@
   }
 
   function hideMapPop() {
+    cancelMapHide();
     if (mapPop) { mapPop.hidden = true; mapPop.owner = null; }
+  }
+
+  // Leaving the icon (or the popup) hides it after a short pause, so the pointer can cross the gap to the popup.
+  var mapHideTimer = 0;
+  function cancelMapHide() {
+    clearTimeout(mapHideTimer);
+  }
+  function scheduleMapHide() {
+    cancelMapHide();
+    mapHideTimer = setTimeout(hideMapPop, 250);
   }
 
   // Home order: pinned items first, in the order they were pinned (the latest at the bottom of the pins),
