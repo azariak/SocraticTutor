@@ -403,7 +403,7 @@
           <article class="flashcard">
             <p class="fc-label">Question</p>
             <div class="fc-text" id="study-front"></div>
-            <div id="study-answer" hidden>
+            <div id="study-answer">
               <hr class="fc-rule">
               <p class="fc-label">Answer</p>
               <div class="fc-text" id="study-back-text"></div>
@@ -412,7 +412,7 @@
 
           <div class="study-controls">
             <button type="button" class="btn primary wide" id="study-show">Show answer</button>
-            <div class="grades" id="study-grades" hidden>
+            <div class="grades" id="study-grades">
               <button type="button" class="btn" data-rating="Again"><span>Again</span><small></small></button>
               <button type="button" class="btn" data-rating="Hard"><span>Hard</span><small></small></button>
               <button type="button" class="btn" data-rating="Good"><span>Good</span><small></small></button>
@@ -423,7 +423,7 @@
           </div>
         </div>
 
-        <div id="study-done" hidden>
+        <div id="study-done">
           <p class="fc-done" id="study-done-text"></p>
           <p><a class="btn" id="study-done-back" href="#/">Back to deck</a></p>
         </div>
@@ -697,6 +697,7 @@
   <script src="js/board.js" defer></script>
   <script src="js/examples.js" defer></script>
   <script src="js/analytics.js" defer></script>
+  <script src="js/machine.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
