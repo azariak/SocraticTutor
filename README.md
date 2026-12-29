@@ -8,11 +8,12 @@ TODO:
 - Testing regiment
 - Test import formatting instructions
 - Lessons + Lesson store
-- Configure LLM in API settings
+- Configure prompt in API settings
 - better default promts that are custome for modify with ai
 - when nothing is do in decks, option to review anyway
 - Better error handling
 - Browser extension for creating decks from sites
+- Create flashcards via chat by text
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -85,4 +86,4 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Export:** download a spreadsheet of conversations, decks, and info from Settings.
 - **Import:** add chats and decks from a spreadsheet laid out like the export, in Settings. Nothing is deleted or changed; exact matches of what you already have are skipped. Cards keep their exported review state.
 - **Delete messages:** a faint trash icon beside each of your messages removes it and the tutor's reply.
-- **Product tour:** the "?" beside Settings opens an 8-step click-through tour: zoomed-in screenshots of the real app (light and dark) with a pulsing hotspot on each control. Arrow keys step through. The script and images load only when it is opened.
+- **Guided tour and checklist:** the "?" beside Settings starts a tour of the Home page, built on driver.js (MIT). It also starts on your first visit. A "Get started" checklist in the bottom-right ticks off each step as you do it: connect a model, teach a topic, make a deck, review a card, and tune a deck's settings.

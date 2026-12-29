@@ -48,6 +48,8 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://www.googletagmanager.com">
+  <link rel="stylesheet" href="driver/driver.css">
+  <link rel="stylesheet" href="driver/checklist.css">
   <link rel="stylesheet" href="assets/styles.css">
   <!-- KaTeX's stylesheet loads without blocking the page; the noscript copy is the fallback -->
   <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -59,16 +61,6 @@
       try { t = localStorage.getItem('socratic-tutor.theme'); } catch (e) {}
       if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', t);
-      // First visit only: the tour opens by itself, and its first screenshot is the page's largest
-      // element. Preloading it here lets the browser fetch it with the page, not after the tour script runs.
-      try {
-        if (!localStorage.getItem('socratic-tutor.tour-seen')) {
-          var p = document.createElement('link');
-          p.rel = 'preload'; p.as = 'image'; p.href = 'assets/tour/start-' + t + '.webp';
-          p.setAttribute('fetchpriority', 'high');
-          document.head.appendChild(p);
-        }
-      } catch (e) {}
     })();
   </script>
 </head>
@@ -88,7 +80,7 @@
           <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
         </svg>
       </button>
-      <button type="button" class="icon-btn" id="tour-open" aria-label="Product tour" title="Product tour">
+      <button type="button" class="icon-btn" id="tour-open" aria-label="Take the tour" title="Take the tour">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/>
           <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/>
@@ -681,6 +673,8 @@
         <p>Spaced repetition uses the
           <a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">FSRS</a>
           algorithm (ts-fsrs), © 2026 Open Spaced Repetition, used under the MIT License (<a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">license</a>).</p>
+        <p>The guided tour and "Get started" checklist use
+          <a href="https://driverjs.com" target="_blank" rel="noopener">driver.js</a> 1.14.0, © Kamran Ahmed, used under the MIT License (<a href="https://github.com/nilbuild/driver.js" target="_blank" rel="noopener">source</a>).</p>
       </details>
         <p class="about-foot">© 2027 <a href="https://azariak.com" target="_blank" rel="noopener">Azaria Kelman</a> · <a href="https://github.com/azariak/SocraticTutor" target="_blank" rel="noopener">Open source</a> · <a href="privacy.html">Privacy policy</a></p>
       </div>
@@ -790,6 +784,10 @@
   <script src="js/examples.js" defer></script>
   <script src="js/analytics.js" defer></script>
   <script src="js/machine.js" defer></script>
+  <script src="driver/driver.js.iife.js" defer></script>
+  <script src="driver/checklist.iife.js" defer></script>
+  <script src="js/tour.js" defer></script>
+  <script src="js/onboarding.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

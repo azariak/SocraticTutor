@@ -276,6 +276,7 @@
       if (!Store.putDeck(deck)) {
         throw new Error('The flashcards were made, but browser storage is full or blocked, so they were not saved.');
       }
+      markStep('deck');
       Analytics.track('deck_create', { source: 'from_chat', card_count: deck.cards.length, llm_mode: LLM.lastMode() });
       job.send('DONE'); // the button now shows "Go to flashcards"
       if (location.hash === startHash) location.hash = '#/d/' + deck.id; // still on the same page: open the new deck
@@ -369,6 +370,7 @@
       if (isUntitledEmpty(deck)) return true; // stays a draft
       draftDeck = null;
       if (!Store.putDeck(deck)) return false;
+      markStep('deck');
       Analytics.track('deck_create', { source: 'from_scratch', card_count: deck.cards.length });
       return true;
     }
@@ -1156,6 +1158,7 @@
       return;
     }
     study.send('GRADE');
+    markStep('study');
     Analytics.track('card_review', {
       rating: String(ratingName).toLowerCase(),
       card_state: stateBefore,
@@ -1777,6 +1780,7 @@
     var messageNumber = sess.messages.filter(function (m) { return m.role === 'user'; }).length + 1;
     var mapBefore = Render.latestMap(sess.messages);
     var sentAt = Date.now();
+    markStep('chat');
     Analytics.track('message_send', { message_number: messageNumber, has_drawing: !!opts.image, command: tutorCommand(clean) });
 
     try {
@@ -2074,29 +2078,18 @@
       });
   }
 
-  // ---------- Product tour ----------
-  // js/tour.js (and its styles) load on the first click only, so the tour adds nothing to page load.
-  var tourLoading = null;
-
+  // ---------- Product tour and checklist ----------
+  // The guided tour (js/tour.js, on driver.js) starts from the header button and on the first visit.
+  // The checklist (js/onboarding.js) ticks its items as the user does them; markStep records each one.
   function openTour() {
-    if (!tourLoading) {
-      tourLoading = new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = 'js/tour.js';
-        s.onload = resolve;
-        s.onerror = function () { tourLoading = null; reject(); };
-        document.head.appendChild(s);
-      });
-    }
-    tourLoading.then(function () {
-      // "Start learning" on the last step: go Home, ready to type a topic.
-      Tour.onFinish = function () {
-        if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
-        setTimeout(function () { $('home-input').focus(); }, 0);
-      };
-      Tour.open();
+    if (global.Onboarding) global.Onboarding.reveal(); // the checklist comes back when the tour is opened
+    if (global.Tour && global.Tour.open({ onDone: function () { markStep('toured'); } })) {
       Analytics.track('tour_open');
-    }, function () { /* offline: the button simply does nothing this time */ });
+    }
+  }
+
+  function markStep(name) {
+    if (global.Onboarding) global.Onboarding.mark(name);
   }
 
   // ---------- Settings: formatting instructions ----------
@@ -2624,22 +2617,19 @@
     if (katexScript) katexScript.addEventListener('load', route);
     window.addEventListener('hashchange', route);
     route();
+    if (global.Onboarding) global.Onboarding.init();
     autoOpenTour();
   }
 
-  // On the first visit on this device, open the product tour at step 1. A flag in this browser's
-  // storage records that it was shown; if storage is blocked, the tour is not forced on every visit.
+  // On the first visit on this device, start the tour. The flag is set by Tour.open; if storage is
+  // blocked, the tour is not forced on every visit.
   function autoOpenTour() {
     var KEY = 'socratic-tutor.tour-seen';
     try {
       if (localStorage.getItem(KEY)) return;
-      localStorage.setItem(KEY, new Date().toISOString());
     } catch (e) {
       return;
     }
-    // Right away: fetch the first screenshot alongside the tour script, so both arrive together.
-    var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    new Image().src = 'assets/tour/start-' + theme + '.webp';
     openTour();
   }
 
