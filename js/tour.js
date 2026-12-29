@@ -72,7 +72,7 @@
     list.push(
       on('#/', { element: '#home-form .draw-btn', popover: {
         title: 'Draw',
-        description: 'Sketch a problem on the whiteboard and send it to the tutor with your message.',
+        description: 'Attach an image, or sketch a problem on the whiteboard, and send it to the tutor with your message.',
         side: 'top'
       } }),
     );
