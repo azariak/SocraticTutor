@@ -701,6 +701,22 @@ main.wrap { max-width: 960px; }
 .confirm-actions .btn { padding: 4px 10px; font-size: 13px; }
 .btn.danger-solid { background: var(--danger); border-color: var(--danger); color: var(--bg); font-weight: 600; }
 
+/* Small notice dialog (same look as the Draw popup and the confirm bubble) */
+.notice[open] { display: block; }
+.notice {
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.notice::backdrop { background: rgb(0 0 0 / 0.35); }
+.notice-title { margin: 0 0 8px; font-size: 17px; }
+.notice p { margin: 0 0 14px; font-size: 14px; }
+.notice-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
 .card-list {
   list-style: none;
   margin: 0;

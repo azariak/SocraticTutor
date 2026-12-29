@@ -622,6 +622,16 @@
     </div>
   </div>
 
+  <!-- Small notice dialog, e.g. when the model cannot be reached or has no API key (showNotice() in app.js) -->
+  <dialog id="notice" class="notice" aria-labelledby="notice-title">
+    <h2 id="notice-title" class="notice-title"></h2>
+    <p id="notice-text"></p>
+    <div class="notice-actions">
+      <button type="button" class="btn quiet" id="notice-close">Close</button>
+      <button type="button" class="btn primary" id="notice-ok">OK</button>
+    </div>
+  </dialog>
+
   <!-- Per-row skill map icon on Home (a link to the topic), cloned by app.js -->
   <template id="map-btn">
     <a class="icon-btn row-action map-link" href="#/" aria-label="Skill map">

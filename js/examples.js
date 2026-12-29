@@ -1,6 +1,6 @@
-/* examples.js: when there are no chats and no decks, adds one example chat and one example flashcard
-   deck, so the app is never empty. They are ordinary items: delete them like any other, and they
-   come back only once everything is gone again. Exposes window.Examples. */
+/* examples.js: when there are no chats and no decks, adds an example chat with its flashcard deck
+   (the deck is linked to the chat), so the app is never empty. They are ordinary items: delete them
+   like any other, and they come back only once everything is gone again. Exposes window.Examples. */
 (function (global) {
   'use strict';
 
@@ -10,74 +10,64 @@
     var now = new Date();
     var t = now.toISOString();
 
-    // A real run of the tutor (the first diagnostic), with the student's answers as they were typed.
+    // A real run of the tutor on binomial coefficients, with the student's answers as they were typed.
     var TRANSCRIPT = [
-      ['user', 'Teach me how plants make food.'],
-      ['assistant', `I'll teach this by asking you questions rather than lecturing. Here are the subskills we'll work through:
+      ['user', 'teach me how the binomial coefficient works'],
+      ['assistant', `I'll treat this as a proper tutoring session. Here are the subskills we'll work through:
 
-1. Inputs and outputs of photosynthesis
-2. Where it happens (organs, cells, organelles)
-3. Light and pigments (what chlorophyll does)
-4. The light-dependent reactions
-5. The Calvin cycle (building sugar)
-6. Limiting factors (what speeds it up or slows it down)
-7. What the plant does with the sugar afterward
-8. The bigger picture (energy flow and the carbon cycle)
+1. Factorials and basic counting
+2. What C(n, k) means (counting subsets)
+3. The formula n! / (k!(n-k)!) and why it works
+4. Symmetry: C(n, k) = C(n, n-k)
+5. Pascal's rule and Pascal's triangle
+6. The binomial theorem (expanding (x+y)ⁿ)
+7. Identities and combinatorial proofs (e.g. why the row sums are 2ⁿ)
+8. Applications (probability, counting problems)
 
-First, a short diagnostic of 3-5 questions, one at a time, to see what you already know. Nothing is graded, and "I don't know" is a useful answer.
+I'll start with 3-5 questions, one at a time, to see what you already know. I won't teach anything until that's done, so if you're unsure, just say what you think or say "no idea."
 
-**Question 1:** When people say a plant "makes its own food," what do you think the plant takes in, and what does it produce?`],
-      ['user', 'Sunlight, water and soil, I guess. And it makes sugar, maybe oxygen too?'],
-      ['assistant', `Thanks, that gives me a starting point. I won't confirm or correct anything yet, since the diagnostic comes first.
+**Question 1:** In your own words, what does the notation C(n, k), also written "n choose k", mean? If you can, give a small concrete example.`],
+      ['user', 'not sure'],
+      ['assistant', `That's fine, it tells me where to start.
 
-**Question 2:** Imagine a tiny seed grows into a tree weighing several tons. Where do you think most of that added material comes from?`],
-      ['user', 'From the soil, I think. The roots soak up the food and it gets bigger?'],
-      ['assistant', `Noted. I'm still not confirming or correcting anything until the diagnostic is done.
+**Question 2:** Suppose you have 3 friends (Ann, Ben, Cy) and you want to pick 2 of them to join you at dinner. How many different pairs could you pick, and how would you figure it out?`],
+      ['user', 'uhh i uess 3'],
+      ['assistant', `3 is the right count. But "I guess" tells me I don't yet know whether you counted or just guessed, so I'll check.
 
-**Question 3:** Most leaves are green. Do you think that color has anything to do with how a plant makes its food? If so, what?`],
-      ['user', 'Green probably means it has the stuff that catches light? I am not sure what it does with it.'],
-      ['assistant', `Okay, noted. You're unsure what happens to the light after the leaf catches it, and that's useful to know.
+**Question 3:** List the 3 pairs you had in mind. Then tell me how many pairs you'd get if you picked 2 from 4 friends (Ann, Ben, Cy, Dee), and how you got that number.`],
+      ['user', '4 + 3+ 2+1?'],
+      ['assistant', `That sum comes to 10, and 10 isn't the number of pairs. I can't tell yet what each term in your sum was supposed to stand for, so let's make it concrete.
 
-**Question 4:** Suppose you put a healthy potted plant in a dark closet for two weeks, but you water it regularly. What do you predict happens to the plant, and why?`],
-      ['user', 'It would get weak and yellow, I think, because it has no light to make food with.'],
-      ['assistant', `That's a clear prediction with a reason attached. I'm still holding off on feedback until the diagnostic is done.
+**Question 4:** Write out every pair you can make from Ann, Ben, Cy, and Dee, one by one (for example, "Ann-Ben" is one). How many distinct pairs do you end up with?`],
+      ['user', 'Ab ac ad bc bd cd'],
+      ['assistant', `Your list is complete with no repeats, so that's 6 pairs. You also went through it in an orderly way: all the A pairs, then B, then C.
 
-**Question 5 (the last one):** You said the plant might make oxygen. If it does, what do you think the oxygen originally comes from, and what makes you think so? A guess is fine.`],
-      ['user', 'Probably from the water? It gets split apart, and the oxygen is left over. I think I saw that somewhere.'],
-      ['assistant', `The diagnostic is done. Here is where I'd place you, based only on what you said:
+**Question 5:** Now suppose you have 5 friends and want to pick 2. Without writing out every pair, how many would there be, and what method did you use to get that number?`],
+      ['user', 'ab, ac, ad, bc, bd, ae, be, cd ce de idk how else'],
+      ['assistant', `Your list of 10 is complete with no repeats, so 10 is the right count. Listing is a valid method, but it gets slow quickly, and the diagnostic is done, so here is where you stand.
 
 \`\`\`
-Topic: How plants make food                 overall: █░░░░░░░░░ 13%
+Topic: Binomial coefficients            overall: ░░░░░░░░░░  5%
 -----------------------------------------------------------------
-1 Inputs and outputs              [██░░░░░░░░]  1/5
-2 Where it happens                [██░░░░░░░░]  1/5
-3 Light and pigments              [██░░░░░░░░]  1/5
-4 Light-dependent reactions       [██░░░░░░░░]  1/5
-5 The Calvin cycle                [░░░░░░░░░░]  0/5
-6 Limiting factors                [██░░░░░░░░]  1/5
-7 What the plant does with sugar  [░░░░░░░░░░]  0/5
-8 Bigger picture                  [░░░░░░░░░░]  0/5
+1 Factorials & counting      [██░░░░░░░░]  1/5  <- current focus
+2 Meaning of C(n,k)          [██░░░░░░░░]  1/5
+3 Formula n!/(k!(n-k)!)      [░░░░░░░░░░]  0/5
+4 Symmetry                   [░░░░░░░░░░]  0/5
+5 Pascal's rule/triangle     [░░░░░░░░░░]  0/5
+6 Binomial theorem           [░░░░░░░░░░]  0/5
+7 Identities & proofs        [░░░░░░░░░░]  0/5
+8 Applications               [░░░░░░░░░░]  0/5
 -----------------------------------------------------------------
 \`\`\`
 
-- **Level 1 across the board:** you have real fragments (light is needed, green relates to catching light, water gets split, sugar is a product), but they are partial, and for the water-splitting idea you said you "saw it somewhere" rather than explained it.
-- **Two ideas to test:** your answers on what a plant takes in and where a tree's mass comes from don't fully line up with each other. We'll test both before moving on.
-- **Nothing is above 1:** levels are earned through repeated checks, including recall without prompting.
+You can reliably count pairs by listing them systematically, which is the core of what C(n, 2) means. You didn't know the notation or any shortcut, and I haven't tested factorials yet. So I suggest starting with subskills 1 and 2, building a shortcut from the lists you've already made. If you'd rather start somewhere else, tell me.
 
-I suggest starting with **subskill 1 (inputs and outputs)**, because the rest builds on it. You can override this and pick any other subskill.
-
-Do you want to start with subskill 1, or would you rather begin somewhere else?`],
-      ['user', 'Yes, let us start with inputs and outputs.'],
-      ['assistant', `Let's begin with your idea that a tree's mass comes from the soil.
-
-Imagine an experiment. You dry some soil and weigh it: 90 kg. You plant a small willow sapling (2 kg) in it, and for five years you give the tree nothing but water. After five years, you remove the tree and weigh it: about 77 kg. Then you dry the soil again and weigh it.
-
-**What do you predict the soil weighs now, and why?**`]
+**Question 6:** Look at your list for 4 friends: ab, ac, ad, bc, bd, cd. How many pairs start with a, how many with b, and how many with c? What do you notice about those numbers?`]
     ];
 
     var session = {
       id: Store.uid(),
-      topic: 'Example: Teach me how plants make food.',
+      topic: 'Example: teach me how the binomial coefficient works.',
       createdAt: t,
       updatedAt: t,
       savedState: null,
@@ -86,21 +76,20 @@ Imagine an experiment. You dry some soil and weigh it: 90 kg. You plant a small 
 
     var deck = {
       id: Store.uid(),
-      name: 'Example: Teach me how plants make food.',
+      name: 'Example: teach me how the binomial coefficient works.',
       createdAt: t,
       updatedAt: t,
+      sourceSessionId: session.id, // linked to the chat above, like a deck made from it
       cards: [
-        { front: 'What does a plant take in for photosynthesis?', back: 'Carbon dioxide and water, with light energy.' },
-        { front: 'What does photosynthesis produce?', back: 'Glucose (sugar) and oxygen.' },
-        { front: 'What is the balanced equation for photosynthesis?', back: '$6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$, with light energy driving it.' },
-        { front: 'Where does most of a tree\'s mass come from?', back: 'Carbon dioxide from the air, built into sugars and then wood. Very little comes from the soil.' },
-        { front: 'Where in a plant cell does photosynthesis happen?', back: 'In the chloroplasts, mostly in the mesophyll cells of the leaf.' },
-        { front: 'Why are most leaves green?', back: 'Chlorophyll absorbs mostly red and blue light and reflects green.' },
-        { front: 'Where does the oxygen released by photosynthesis come from?', back: 'From water, which is split in the light-dependent reactions.' },
-        { front: 'What do the light-dependent reactions make for the Calvin cycle?', back: 'ATP and NADPH, the energy and electrons used to build sugar.' },
-        { front: 'What does the Calvin cycle do?', back: 'It uses ATP and NADPH to fix carbon dioxide into sugar, helped by the enzyme RuBisCO.' },
-        { front: 'Name three factors that limit the rate of photosynthesis.', back: 'Light intensity, carbon dioxide concentration and temperature.' },
-        { front: 'What does a plant do with the glucose it makes?', back: 'Uses it for energy in respiration, stores it as starch, and builds cellulose for cell walls.' }
+        { front: 'What does C(n, k), "n choose k", mean?', back: 'The number of ways to choose k items from n when the order does not matter. For example, C(4, 2) = 6: there are 6 ways to pick 2 of 4 friends.' },
+        { front: 'How many pairs can you pick from 3 friends (Ann, Ben, Cy)?', back: '3: Ann-Ben, Ann-Cy and Ben-Cy. So C(3, 2) = 3.' },
+        { front: 'How many pairs can you pick from 4 friends (Ann, Ben, Cy, Dee)?', back: '6: Ann-Ben, Ann-Cy, Ann-Dee, Ben-Cy, Ben-Dee and Cy-Dee. So C(4, 2) = 6.' },
+        { front: 'How many pairs can you pick from 5 friends?', back: '10. So C(5, 2) = 10.' },
+        { front: 'How do you list every pair without repeats or gaps?', back: 'Take the first person and pair them with each person after them. Then do the same for the next person, and so on. Going in this order also makes the list easy to count.' },
+        { front: 'For 5 friends (a to e), how many pairs start with a, b, c and d?', back: 'a: 4 (ab, ac, ad, ae). b: 3 (bc, bd, be). c: 2 (cd, ce). d: 1 (de). Total: 4 + 3 + 2 + 1 = 10.' },
+        { front: 'What formula gives the number of pairs from n items, using the 4 + 3 + 2 + 1 pattern?', back: '(n - 1) + (n - 2) + ... + 1 = n(n - 1) / 2. For n = 5: 5 x 4 / 2 = 10. So C(n, 2) = n(n - 1) / 2.' },
+        { front: 'In C(n, k), does the order of the chosen items matter?', back: 'No. Ann-Ben and Ben-Ann are the same pair, so each pair appears once in the list.' },
+        { front: 'What is the difference between listing pairs and counting them?', back: 'Listing names every pair, which is clear but slow for large n. Counting gives the total directly, for example with the formula n(n - 1) / 2.' }
       ].map(function (c) {
         return { id: Store.uid(), front: c.front, back: c.back, createdAt: t, fsrs: Flashcards.newCard(now) };
       })

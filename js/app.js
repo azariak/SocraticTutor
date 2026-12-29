@@ -193,22 +193,70 @@
     } catch (err) {
       Analytics.track('llm_error', { feature: 'flashcards', error_type: Analytics.errorType(err) });
       setStatus(statusEl, (err && err.message) || 'Could not make flashcards.', true);
+      showNotice(err);
     } finally {
       delete generating[sessionId];
       showFlashcardsBusy();
     }
   }
 
+  // A small modal for the two failures the user can fix: no connection, or no API key yet.
+  // Other errors only show in the status line.
+  var noticeOpensSettings = false;
+
+  function showNotice(err) {
+    var type = Analytics.errorType(err);
+    var title, text;
+    if (type === 'network') {
+      title = 'No connection';
+      text = 'Fluent could not reach the model. Check your Wi-Fi or internet connection, then try again.';
+      noticeOpensSettings = false;
+    } else if (type === 'not_configured') {
+      title = 'No API key yet';
+      text = 'Add a provider and an API key in Settings, then try again.';
+      noticeOpensSettings = true;
+    } else {
+      return;
+    }
+    $('notice-title').textContent = title;
+    $('notice-text').textContent = text;
+    $('notice-ok').textContent = noticeOpensSettings ? 'Open Settings' : 'OK';
+    $('notice').showModal();
+    $('notice-ok').focus();
+  }
+
+  $('notice-close').addEventListener('click', function () { $('notice').close(); });
+  $('notice-ok').addEventListener('click', function () {
+    $('notice').close();
+    if (noticeOpensSettings) openDrawer('settings');
+  });
+
   // The chat's Create flashcards button: a spinner and "Creating flashcards…" while this chat's
   // cards are being made (also after leaving and coming back), back to normal once they are done.
   function showFlashcardsBusy() {
     var id = sessionIdFromHash();
     var busy = !!(id && generating[id]);
+    var linked = !busy && id ? linkedDeck(id) : null; // a deck already made from this chat
     var btn = $('session-flashcards');
     btn.classList.toggle('busy', busy);
     btn.disabled = busy;
     btn.setAttribute('aria-busy', String(busy));
-    $('session-flashcards-label').textContent = busy ? 'Creating flashcards…' : 'Create flashcards';
+    $('session-flashcards-label').textContent = busy ? 'Creating flashcards…' : linked ? 'Go to flashcards' : 'Create flashcards';
+  }
+
+  // The most recent deck made from this chat, or null.
+  function linkedDeck(sessionId) {
+    var decks = Store.getDecks().filter(function (d) { return d.sourceSessionId === sessionId; });
+    decks.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    return decks[0] || null;
+  }
+
+  // The chat's top-right button: opens the linked deck if there is one, otherwise makes cards.
+  function onSessionFlashcardsClick() {
+    var id = sessionIdFromHash();
+    var linked = id && !generating[id] ? linkedDeck(id) : null;
+    if (linked) location.hash = '#/d/' + linked.id;
+    else createFlashcards(id);
   }
 
   // A deck from scratch, opened ready to name.
@@ -2171,7 +2219,7 @@
     document.querySelectorAll('.attach button').forEach(function (btn) {
       btn.addEventListener('click', function () { pendingImage = ''; renderAttach(); });
     });
-    $('session-flashcards').addEventListener('click', function () { createFlashcards(sessionIdFromHash()); });
+    $('session-flashcards').addEventListener('click', onSessionFlashcardsClick);
     // Pin buttons on the chat and deck pages: the same pin as on Home.
     $('session-pin').addEventListener('click', function () {
       var sess = Store.getSession(sessionIdFromHash());

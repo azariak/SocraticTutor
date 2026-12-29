@@ -2,7 +2,7 @@
 
 TODO:
 - Test spaced repetition, make flashcard settings for indiviudal decks too, communicate this clearly
-- Login (subscription, free tier, database)
+- Login (subscription, free tier, database, betterauth?)
 - Live deployment + free tier
 - Add modalities (voice mode, voice input/output)
 - Rewrite all AI generated text
@@ -11,6 +11,11 @@ TODO:
 - Test import formatting instructions
 - Lessons + Lesson store
 - Configure LLM in API settings
+- memory palace in decks
+- When you have a linked chat and flashcards, instead of creating create flashcards it shod say go to flashcards
+- better default promts that are custome for modify with ai
+- when nothing is do in decks, option to review anyway
+- Better error handling
 
 A browser-only app where an LLM teaches a topic by asking
 questions. Uses the [socratic-tutor](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
@@ -70,7 +75,7 @@ rate-limits by that IP. The Vercel project is not linked to Git, so after changi
 - **Drawing input:** the Draw button (home and chat) opens a resizable whiteboard (Excalidraw) with the pen selected; "Add to chat" places the drawing above the box, so you can add text, then send. The board keeps its drawing in this browser, and clicking outside it closes it.
 - **Whiteboard theme:** the board opens in the site's light or dark mode until you switch it in the board's own menu, which it then remembers. Drawings added to chat match the board's mode.
 - **Streaming replies:** the tutor's answer appears as it is generated, for all three providers.
-- **Examples:** when there are no chats or decks, an example chat and flashcard deck are added. Delete them like any other item.
+- **Examples:** when there are no chats or decks, an example chat and its linked flashcard deck (binomial coefficients) are added. Chats with a linked deck show "Go to flashcards" instead of "Create flashcards". Delete them like any other item.
 - **Providers:** Anthropic, Google Gemini, or any OpenAI-compatible API, with a connection test.
 - **Light and dark themes:** follow the OS, with a manual toggle.
 - **Privacy:** keys and chats stay in this browser's local storage; with your own key, messages go straight to your provider.
