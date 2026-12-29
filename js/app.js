@@ -1803,7 +1803,7 @@
         .map(function (m) { return { role: m.role, content: m.content, image: m.image }; })
         .concat({ role: 'user', content: clean, image: opts.image });
 
-      var reply = await LLM.callLLM(history, system, Store.getSettings(), function (text) {
+      var reply = await LLM.callLLM(history, withCustomPrompt(system), Store.getSettings(), function (text) {
         t.send('PARTIAL', text);
         renderIfCurrent(id);
       });
@@ -1910,7 +1910,8 @@
       provider: $('set-provider').value,
       model: $('set-model').value.trim(),
       baseUrl: $('set-baseurl').value.trim(),
-      apiKey: $('set-apikey').value.trim()
+      apiKey: $('set-apikey').value.trim(),
+      customPrompt: $('set-custom-prompt').value.trim()
     };
   }
 
@@ -1920,6 +1921,14 @@
     $('set-model').value = s.model;
     $('set-baseurl').value = s.baseUrl;
     $('set-apikey').value = s.apiKey;
+    $('set-custom-prompt').value = s.customPrompt || '';
+  }
+
+  // The tutor's instructions plus the learner's custom addition from Settings, if any.
+  function withCustomPrompt(system) {
+    var extra = String(Store.getSettings().customPrompt || '').trim();
+    if (!extra) return system;
+    return system + '\n\n## Learner\'s custom instructions\n\nThe learner added these in Settings. Follow them as well as the instructions above:\n\n' + extra;
   }
 
   function persistSettings() {

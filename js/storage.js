@@ -11,7 +11,8 @@
     provider: 'anthropic',
     model: 'claude-sonnet-5-5',
     baseUrl: 'https://api.anthropic.com',
-    apiKey: ''
+    apiKey: '',
+    customPrompt: '' // extra instructions added to the tutor's system prompt; empty means none
   };
 
   // Storage can be blocked, full or corrupt, so every access is wrapped.
