@@ -866,6 +866,8 @@
     studyLink.textContent = due ? 'Study · ' + due + ' due' : 'Study';
 
     $('deck-empty').hidden = deck.cards.length > 0;
+    // With no cards yet, the AI button makes cards rather than modifying them.
+    $('amend-toggle').textContent = deck.cards.length ? 'Modify with AI' : 'Create with AI';
 
     var list = $('card-list');
     list.replaceChildren();
