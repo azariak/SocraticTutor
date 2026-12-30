@@ -2150,6 +2150,54 @@
       });
   }
 
+  // Anki packages: every deck in one zip (Settings), or one deck (its page).
+  function exportApkgZip() {
+    var btn = $('apkg-export-btn');
+    var status = $('apkg-export-status');
+    var decks = Store.getDecks();
+    if (!decks.length) {
+      setStatus(status, 'There are no decks to export yet.', true);
+      return;
+    }
+    btn.disabled = true;
+    setStatus(status, 'Preparing ' + decks.length + (decks.length === 1 ? ' deck' : ' decks') + '…', false);
+    Apkg.exportAll(decks)
+      .then(function (count) {
+        Analytics.track('data_export', { format: 'apkg', decks: count });
+        setStatus(status, 'Downloaded ' + count + (count === 1 ? ' deck' : ' decks') + '.', false);
+      })
+      .catch(function (err) {
+        setStatus(status, (err && err.message) || 'Export failed.', true);
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  }
+
+  function exportDeckApkg() {
+    var id = currentDeckId();
+    var deck = id && getDeck(id);
+    if (!deck) return;
+    var btn = $('deck-apkg');
+    if (!deck.cards.length) {
+      setStatus($('deck-status'), 'This deck has no cards to export yet.', true);
+      return;
+    }
+    btn.disabled = true;
+    setStatus($('deck-status'), 'Preparing the Anki package…', false);
+    Apkg.exportDeck(deck)
+      .then(function (name) {
+        Analytics.track('data_export', { format: 'apkg', decks: 1 });
+        setStatus($('deck-status'), 'Downloaded ' + name + '.', false);
+      })
+      .catch(function (err) {
+        setStatus($('deck-status'), (err && err.message) || 'Export failed.', true);
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  }
+
   // ---------- Product tour and checklist ----------
   // The guided tour (js/tour.js, on driver.js) starts from the header button and on the first visit.
   // The checklist (js/onboarding.js) ticks its items as the user does them; markStep records each one.
@@ -2653,6 +2701,8 @@
     $('dk-reset').addEventListener('click', resetDeckSettings);
     $('tour-open').addEventListener('click', openTour);
     $('export-btn').addEventListener('click', exportSpreadsheet);
+    $('apkg-export-btn').addEventListener('click', exportApkgZip);
+    $('deck-apkg').addEventListener('click', exportDeckApkg);
     $('import-btn').addEventListener('click', function () { $('import-file').click(); });
     $('format-copy').addEventListener('click', copyFormatPrompt);
     $('import-file').addEventListener('change', function (e) {

@@ -320,6 +320,14 @@
             </svg>
             <span>Deck settings</span>
           </button>
+          <button type="button" class="btn with-icon" id="deck-apkg">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="M7 10l5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            <span>Export .apkg</span>
+          </button>
           <button type="button" class="btn danger with-icon" id="deck-delete">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 6h18"/>
@@ -571,10 +579,15 @@
     <div class="drawer-body">
       <details class="section">
         <summary class="subhead">Import/Export</summary>
-        <p class="help"><strong>Export</strong> downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card with its review state), and Info (flashcard counts and your flashcard settings).</p>
+        <p class="help"><strong>Export</strong> downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card and its review state), and Info (counts and flashcard settings).</p>
         <div class="actions">
           <button type="button" class="btn" id="export-btn">Download spreadsheet</button>
           <p id="export-status" class="status" role="status"></p>
+        </div>
+        <p class="help"><strong>Anki</strong> downloads every deck as an Anki package (.apkg), one file per deck, in a zip.</p>
+        <div class="actions">
+          <button type="button" class="btn" id="apkg-export-btn">Download decks (zip of .apkg)</button>
+          <p id="apkg-export-status" class="status" role="status"></p>
         </div>
         <p class="help"><strong>Import</strong> adds the chats and decks from a spreadsheet laid out like the export (Info is ignored). Nothing here is deleted or changed. A chat or deck that exactly matches one you already have is skipped. Drawings come back as "[drawing]".</p>
         <div class="actions">
@@ -786,6 +799,7 @@
   <script src="js/flashcards.js" defer></script>
   <script src="js/reminders.js" defer></script>
   <script src="js/export.js" defer></script>
+  <script src="js/apkg.js" defer></script>
   <script src="js/board.js" defer></script>
   <script src="js/examples.js" defer></script>
   <script src="js/analytics.js" defer></script>
