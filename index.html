@@ -579,23 +579,23 @@
     <div class="drawer-body">
       <details class="section">
         <summary class="subhead">Import/Export</summary>
-        <p class="help"><strong>Export</strong> downloads a spreadsheet with three sheets: Conversations (every message), Decks (every card and its review state), and Info (counts and flashcard settings).</p>
+        <p class="help"><strong>Export</strong> a spreadsheet of chats, cards with their review state, and settings.</p>
         <div class="actions">
           <button type="button" class="btn" id="export-btn">Download spreadsheet</button>
           <p id="export-status" class="status" role="status"></p>
         </div>
-        <p class="help"><strong>Anki</strong> downloads every deck as an Anki package (.apkg), one file per deck, in a zip.</p>
+        <p class="help"><strong>Anki</strong> decks, one .apkg file for each deck, in a zip file.</p>
         <div class="actions">
-          <button type="button" class="btn" id="apkg-export-btn">Download decks (zip of .apkg)</button>
+          <button type="button" class="btn" id="apkg-export-btn">Download decks (.zip)</button>
           <p id="apkg-export-status" class="status" role="status"></p>
         </div>
-        <p class="help"><strong>Import</strong> adds the chats and decks from a spreadsheet laid out like the export (Info is ignored). Nothing here is deleted or changed. A chat or deck that exactly matches one you already have is skipped. Drawings come back as "[drawing]".</p>
+        <p class="help"><strong>Import</strong> chats and decks from a spreadsheet in the export format. Nothing is deleted; exact matches are skipped.</p>
         <div class="actions">
           <button type="button" class="btn" id="import-btn">Import spreadsheet</button>
           <input type="file" id="import-file" accept=".xlsx,.xls,.csv" hidden>
           <p id="import-status" class="status" role="status"></p>
         </div>
-        <p class="help"><strong>Formatting instructions</strong> copies a prompt for any AI chat. Paste it with your notes or cards, and the AI replies with a file you can import here.</p>
+        <p class="help"><strong>Formatting instructions</strong> copy a prompt for any AI chat. Its reply is a file you can import here.</p>
         <div class="actions">
           <button type="button" class="btn with-icon" id="format-copy">
             <svg class="icon-copy" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
